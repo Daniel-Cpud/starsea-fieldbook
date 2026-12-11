@@ -483,6 +483,7 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 
 .market-refresh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:8px 10px;margin-bottom:12px;border:1px solid var(--line);border-radius:9px;background:#faf0dc;font-size:.81rem;color:var(--muted)}
 .market-refresh time{font-weight:800;color:#593e28;margin-left:4px}
+.market-refresh time[data-delayed]{color:#8e491b}
 .kitchen-filters{margin-top:10px}
 .kitchen-types{margin-top:9px}
 .kitchen-note{font-size:.84rem;color:var(--muted);margin:7px 0}

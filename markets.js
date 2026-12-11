@@ -14,9 +14,10 @@ const marketPageSize = 24;
 const glennDepartments = ["General Goods", "Gardening", "Planet Building"];
 const boardFilters = Object.fromEntries(marketSlides.map((key) => [key,{server:"eu", query:"", limit:marketPageSize, mode:"offers", department:"", kind:""}]));
 const glennBrowse = {page:1, order:null};
+const marketPollInterval = 5 * 60_000;
 const publishedMarketData = "https://raw.githubusercontent.com/Daniel-Cpud/starsea-fieldbook/market-data/market-stock.json";
 
-let marketData, marketRequest, marketReadAt = 0, marketSearchTimer;
+let marketData, marketRequest, marketReadSlot = -1, marketSearchTimer;
 let catalogMarketIds;
 const marketGameId = (id) => Number(id.split(".").at(-1));
 
@@ -80,14 +81,16 @@ async function fetchMarketData(url) {
 }
 
 function readMarketData() {
+  const slot = Math.floor(Date.now() / marketPollInterval);
   if (!marketRequest) {
-    if (marketData && Date.now() - marketReadAt < 60_000) return Promise.resolve(marketData);
-    marketRequest = fetchMarketData(publishedMarketData)
-      .catch(() => fetchMarketData("market-stock.json"))
+    if (marketData && marketReadSlot === slot) return Promise.resolve(marketData);
+    // All clients share the same CDN cache key during each refresh window.
+    marketRequest = fetchMarketData(`${publishedMarketData}?slot=${slot}`)
+      .catch(() => marketData || fetchMarketData("market-stock.json"))
       .then((data) => {
-        marketData = data;
-        marketReadAt = Date.now();
-        return data;
+        if (!marketData || Date.parse(data.updated) >= Date.parse(marketData.updated)) marketData = data;
+        marketReadSlot = slot;
+        return marketData;
       })
       .finally(() => { marketRequest = undefined; });
   }
@@ -187,7 +190,7 @@ function marketBoardView(key) {
     </div></header>
     <section class="panel market-native">
       <div class="market-refresh"><span>Last refresh <time id="market-refresh-time">Checking…</time></span>
-        <span>Scheduled hourly · :23 UTC</span></div>
+        <span>Boards scheduled every 5 min · Shop and rack codes sampled hourly</span></div>
       ${serverButtons(key)}
       ${key === "market" ? greenmarketTabs(id) : ""}
       ${!id && key === "trading" ? `<div class="segments market-mode" aria-label="Trading activity">
@@ -215,6 +218,7 @@ function updateMarketRefreshTime() {
   const elapsed = !minutes ? `${seconds}s ago` : hours ? `${hours}h ${minutes % 60}m ago` : `${minutes}m ago`;
   const localTime = new Intl.DateTimeFormat(undefined,{timeStyle:"short"}).format(updated);
   time.dateTime = updated.toISOString();
+  time.toggleAttribute("data-delayed",minutes >= 15);
   time.textContent = `${elapsed} · ${localTime}`;
   time.title = new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(updated);
 }
@@ -227,13 +231,15 @@ function loadNativeMarket() {
   readMarketData().then(() => {
     if (!results.isConnected) return;
     updateMarketRefreshTime();
-    if (prior !== marketData.updated || !results.hasAttribute("data-loaded")) {
+    const stale = !marketDataFresh();
+    if (prior !== marketData.updated || !results.hasAttribute("data-loaded") || stale !== results.hasAttribute("data-stale")) {
       if (state.marketItem && !byId.has(state.marketItem)) {
         $("#market-heading").innerHTML = marketHeading(state.view);
       }
       updateMarketCategories();
       paintMarketResults();
       results.setAttribute("data-loaded","");
+      results.toggleAttribute("data-stale",stale);
     }
   }).catch(() => {
     if (results.isConnected && !results.hasAttribute("data-loaded")) {
@@ -246,7 +252,7 @@ function loadNativeMarket() {
 window.setInterval(updateMarketRefreshTime,15_000);
 window.setInterval(() => {
   if (document.visibilityState === "visible") loadNativeMarket();
-},5 * 60_000);
+},marketPollInterval);
 document.addEventListener("visibilitychange",() => {
   if (document.visibilityState === "visible") loadNativeMarket();
 });

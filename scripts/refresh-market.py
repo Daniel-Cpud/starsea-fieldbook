@@ -12,6 +12,8 @@ USER_AGENT = "StarseaFieldbook/1.0"
 SERVERS = ("us", "eu", "asia", "cht")
 CROPS = (30215, 120027, 120082)
 DETAIL_LIMIT = 6
+DETAIL_INTERVAL = 3600
+CATALOG_INTERVAL = 24 * 3600
 PRICE_LIMIT = 1_000_000_000
 
 
@@ -117,55 +119,86 @@ def try_details(kind, server, item):
         return item, None
 
 
+def refresh_snapshot(previous, now):
+    # Older snapshots queried the catalog and sampled codes on every refresh.
+    prior_update = datetime.fromisoformat(previous["updated"]).timestamp() if previous.get("updated") else 0
+    last_sample = previous.get("lastCodeSample", int(prior_update))
+    sample_codes = now - last_sample >= DETAIL_INTERVAL
+    last_catalog = previous.get("lastCatalogRefresh", int(prior_update) if previous.get("itemCategories") else 0)
+    refresh_catalog = now - last_catalog >= CATALOG_INTERVAL
+    kinds = ("planets/glenn", "planets/market", "trading/offers", "trading/requests")
+    snapshot = {"glenn": {}, "market": {}, "trade": {},
+                "lastCodeSample": last_sample, "lastCatalogRefresh": last_catalog}
+    details = []
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        jobs = {(kind, server): pool.submit(load_board, kind, server)
+                for kind in kinds for server in SERVERS}
+        # Finish the board reads before scheduling optional, slower lookups.
+        boards = {key: job.result() for key, job in jobs.items()}
+        for server in SERVERS:
+            shops, market, trade, requests = (boards[kind, server] for kind in kinds)
+            shop_items, trade_items = stock(shops), stock(trade)
+
+            old_shops = previous.get("glenn", {}).get(server, {})
+            old_codes = old_shops.get("codes", {}) if old_shops.get("restock") == shops["restock"] else {}
+            shop_codes = {item: rows for item, rows in old_codes.items()
+                          if item in shop_items and old_shops["items"][item][0] == shop_items[item][0]}
+            if shops["restock"] <= now:
+                shop_codes.clear()
+            elif sample_codes:
+                for item in detail_items(shop_items, shop_codes, now):
+                    details.append((shop_codes, pool.submit(try_details, "planets/glenn", server, item)))
+
+            old_trade = previous.get("trade", {}).get(server, {})
+            rack_codes = {}
+            if sample_codes:
+                trade_ids = list(trade_items)
+                priority, tail = trade_ids[:3], trade_ids[3:]
+                if tail:
+                    offset = int(now // DETAIL_INTERVAL) % len(tail)
+                    tail = tail[offset:] + tail[:offset]
+                for item in (priority + tail)[:DETAIL_LIMIT]:
+                    details.append((rack_codes, pool.submit(try_details, "trading/offers", server, item)))
+            else:
+                rack_codes = {item: rows for item, rows in old_trade.get("codes", {}).items()
+                              if item in trade_items and old_trade["items"].get(item) == trade_items[item]}
+
+            snapshot["glenn"][server] = {"restock": shops["restock"], "items": shop_items, "codes": shop_codes}
+            snapshot["market"][server] = crop_offers(market, now)
+            snapshot["trade"][server] = {"items": trade_items, "codes": rack_codes,
+                                         "requests": trading_requests(requests, server)}
+        catalog_job = pool.submit(market_item_catalog) if refresh_catalog else None
+        for target, job in details:
+            item, rows = job.result()
+            if rows is not None:
+                target[item] = rows
+        if sample_codes:
+            snapshot["lastCodeSample"] = int(now)
+        snapshot.update({key:previous.get(key, {}) for key in ("itemNames", "itemCategories")})
+        if catalog_job:
+            try:
+                snapshot.update(catalog_job.result())
+                snapshot["lastCatalogRefresh"] = int(now)
+            except (URLError, TimeoutError, ValueError, KeyError) as error:
+                if not snapshot["itemNames"] or not snapshot["itemCategories"]:
+                    raise
+                print(f"Using previous item catalog: {error}")
+    print(f"Fetched {len(jobs)} board feeds; sampled {len(details)} item code lists.")
+    return snapshot
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     output = parser.parse_args().output
     previous = json.loads(output.read_text(encoding="utf-8")) if output.exists() else {}
     date = datetime.now(timezone.utc)
-    now = date.timestamp()
-    kinds = ("planets/glenn", "planets/market", "trading/offers", "trading/requests")
-    snapshot = {"updated": date.isoformat(timespec="seconds"), "glenn": {}, "market": {}, "trade": {}}
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        catalog_job = pool.submit(market_item_catalog)
-        jobs = {(kind, server): pool.submit(load_board, kind, server)
-                for kind in kinds for server in SERVERS}
-        details = []
-        for server in SERVERS:
-            shops, market, trade, requests = (jobs[kind, server].result() for kind in kinds)
-            shop_items, trade_items = stock(shops), stock(trade)
-            old_shops = previous.get("glenn", {}).get(server, {})
-            old_codes = old_shops.get("codes", {}) if old_shops.get("restock") == shops["restock"] else {}
-            shop_codes = {item: rows for item, rows in old_codes.items()
-                          if item in shop_items and old_shops["items"][item][0] == shop_items[item][0]}
-            if shops["restock"] > now:
-                for item in detail_items(shop_items, shop_codes, now):
-                    details.append((shop_codes, pool.submit(try_details, "planets/glenn", server, item)))
-            rack_codes = {}
-            trade_ids = list(trade_items)
-            priority, tail = trade_ids[:3], trade_ids[3:]
-            if tail:
-                offset = int(now // 3600) % len(tail)
-                tail = tail[offset:] + tail[:offset]
-            for item in (priority + tail)[:DETAIL_LIMIT]:
-                details.append((rack_codes, pool.submit(try_details, "trading/offers", server, item)))
-            snapshot["glenn"][server] = {"restock": shops["restock"], "items": shop_items, "codes": shop_codes}
-            snapshot["market"][server] = crop_offers(market, now)
-            snapshot["trade"][server] = {"items": trade_items, "codes": rack_codes,
-                                         "requests": trading_requests(requests, server)}
-        for target, job in details:
-            item, rows = job.result()
-            if rows is not None:
-                target[item] = rows
-        try:
-            snapshot.update(catalog_job.result())
-        except (URLError, TimeoutError, ValueError, KeyError) as error:
-            if not previous.get("itemNames") or not previous.get("itemCategories"):
-                raise
-            print(f"Using previous item catalog: {error}")
-            snapshot.update({key:previous[key] for key in ("itemNames", "itemCategories")})
-    output.write_text(json.dumps(snapshot, ensure_ascii=True, separators=(",", ":")) + "\n",
-                      encoding="utf-8")
+    snapshot = refresh_snapshot(previous, date.timestamp())
+    snapshot["updated"] = date.isoformat(timespec="seconds")
+    temporary = output.with_suffix(output.suffix + ".tmp")
+    temporary.write_text(json.dumps(snapshot, ensure_ascii=True, separators=(",", ":")) + "\n",
+                         encoding="utf-8")
+    temporary.replace(output)
 
 
 if __name__ == "__main__":
