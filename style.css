@@ -620,3 +620,22 @@ button.market-request-item:hover{background:#f8ecd5}
   .market-native .market-request-item .market-art{width:35px;height:35px}
   .market-native .market-request-row>.button{font-size:.72rem;padding:5px 6px;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
 }
+
+@media(min-width:1000px){
+  .market-native{max-width:none;padding:clamp(16px,1.4vw,25px)}
+  .market-native .native-market-list{gap:clamp(12px,1.1vw,20px)}
+  .market-native .native-market-list>li{padding:clamp(12px,1.2vw,20px);gap:10px}
+  .market-native .market-row-title{gap:clamp(12px,1.6vw,24px)}
+  .market-native .market-row-title .market-art{width:152px;height:152px;border-radius:16px}
+  .market-native .market-row-title strong{font-size:clamp(1.19rem,1.55vw,1.6rem)}
+  .market-native .market-row-facts{padding-top:8px;font-size:.95rem}
+  .market-native .market-row-facts .game-price{font-size:1.13rem}
+  .market-heading .market-art{width:182px;height:182px;border-radius:18px}
+  .market-heading .market-board-art{width:136px;height:136px}
+  .market-native .market-request-item .market-art{width:96px;height:96px;border-radius:11px}
+  .market-native .market-request-item{padding:5px 9px 5px 5px;gap:10px}
+  .market-crop-tabs img{width:44px;height:44px}
+  .market-region-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .market-region-list li{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fffcf6}
+  .market-region-list li .button{min-height:42px;font-size:.85rem}
+}
