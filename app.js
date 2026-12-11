@@ -420,8 +420,7 @@ document.addEventListener("click", (event) => {
   if (data.atlasEntry) openAtlasEntry(data.atlasEntry);
   if (data.atlasFind) findInAtlas(data.atlasFind);
   if (data.open) showEntry(data.open);
-  if (data.kitchenDish) openKitchenComparison(data.kitchenDish);
-  if (state.view === "kitchen") handleKitchenClick(button);
+  if (data.kitchenDish) openKitchenComparison(data.kitchenDish,button);
   if (state.view === "garden") handleGardenButton(button);
   if (state.view === "atlas") handleFieldClick(button);
   if ("marketSlide" in data && state.view === "home") moveMarketSlide(Number(data.marketSlide));
@@ -437,7 +436,7 @@ document.addEventListener("click", (event) => {
     $(".crafting-list summary")?.focus();
     notify("Recipe removed");
   }
-  if (button.classList.contains("close")) $("#entry-dialog").close();
+  if (button.matches("#entry-dialog > .close")) $("#entry-dialog").close();
 });
 $("#entry-dialog").addEventListener("click", (event) => {
   if (event.target === $("#entry-dialog")) $("#entry-dialog").close();
@@ -466,7 +465,6 @@ document.addEventListener("submit", (event) => {
         && kitchenDishes.some((dish) => matchesWords(dishName(dish) + " " + dish.name, query)))) {
       kitchen.query = query;
       kitchen.type = "";
-      kitchen.tab = "menu";
       navigate("kitchen");
       return;
     }
@@ -511,7 +509,7 @@ document.addEventListener("change", (event) => {
 
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "/" && !event.target.matches("input,textarea,select") && !$("#entry-dialog").open) {
+  if (event.key === "/" && !event.target.matches("input,textarea,select") && !document.querySelector("dialog[open]")) {
     event.preventDefault();
     $("#global-query").focus();
   }

@@ -381,13 +381,12 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .kitchen-banner-art,.dish-art{position:relative;display:grid;place-items:center;overflow:hidden}
 .kitchen-banner-art{aspect-ratio:1.2;max-height:150px;isolation:isolate;border-radius:18px;background:radial-gradient(ellipse,#fff9e7 0%,#f5dab5 54%,transparent 72%)}
 .kitchen-banner-art img,.dish-art img{position:absolute;width:82%;height:88%;object-fit:contain;filter:drop-shadow(0 5px 5px #6b43263d)}
-.kitchen-tabs{margin-top:13px}
 .kitchen-filters{margin-top:9px}
 .kitchen-filters .filters-row{margin-top:0}
 .kitchen-note,.comparison-reference{font-size:.87rem;color:var(--muted);margin:7px 0}
 .kitchen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));gap:8px}
-.dish-card{border:1px solid var(--line);border-radius:13px;background:#fffcf5;box-shadow:0 3px 8px #69432113;content-visibility:auto;contain-intrinsic-size:auto 103px}
-.dish-open{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:8px;width:100%;height:100%;border:0;border-radius:13px;background:none;padding:6px;color:inherit;text-align:left}
+.dish-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:13px;background:#fffcf5;box-shadow:0 3px 8px #69432113;content-visibility:auto;contain-intrinsic-size:auto 133px}
+.dish-open{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:8px;width:100%;flex:1;border:0;border-radius:13px;background:none;padding:6px;color:inherit;text-align:left}
 .dish-open:hover{background:#fcf1de}
 .dish-art{width:78px;height:76px;border-radius:10px}
 .dish-copy{display:grid;gap:4px;line-height:1.22}
@@ -396,10 +395,17 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .dish-type{font-weight:800}
 .dish-price{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.81rem}
 .dish-price small{font-size:.72rem;color:var(--muted)}
-.kitchen-compare{margin-top:11px}
+.dish-actions{padding:0 8px 8px 92px}
+.dish-compare{min-height:38px;padding:5px 11px;font-size:.81rem}
+.dish-actions .dish-compare:hover{background:#f8ecd5}
+#kitchen-comparison{background:#fffcf5}
+.kitchen-compare{padding:clamp(16px,4vw,25px)}
+.kitchen-compare h2{margin:2px 32px 3px 0;line-height:1.14;font-size:clamp(1.35rem,5vw,2rem)}
+.kitchen-compare>p:not(.eyebrow){font-size:.89rem;color:var(--muted)}
+.kitchen-compare input{min-height:42px}
+
 .kitchen-compare label{display:grid;gap:5px;font-weight:750;font-size:.86rem}
 .kitchen-compare input{border:1px solid var(--line);background:#fffaf0;border-radius:8px;padding:8px;min-width:0;width:100%}
-.kitchen-select{max-width:450px}
 .quote-fields,.ingredient-add{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:9px 0}
 .ingredient-add{grid-template-columns:minmax(0,1fr) 95px max-content;align-items:end}
 #kitchen-answer{margin:9px 0;padding:10px 12px;border:1px solid #d5cca8;border-radius:10px;background:#f6eed5}

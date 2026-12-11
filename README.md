@@ -10,7 +10,7 @@ If you received the ZIP, extract the whole folder first. Open **index.html** fro
 - **Garden Lab** lists 49 documented flower crosses and 64 crop pattern cards for 16 crops. Search by flower, crop, color, or grade, and page through the illustrated combinations.
 - **Starsea Atlas** lists all 44 islets and encounters. Search by islet or by what you want to find. Open an islet for its unlock requirements, tier odds, and illustrated loot and encounter grids. Save destinations to your voyage plan.
 - **Neighbor gifts** shows all neighbors in an illustrated gallery. Open a card for recorded gift preferences, birthday, and other details.
-- **Kitchen Menu** shows 155 catalog dishes with base prices, available ingredient notes, cookware, and chef requirements. Open **Sell or cook?** to compare raw and cooked totals for the same batch. The raw ingredient helper adds recorded base sell values to your raw total.
+- **Kitchen Menu** shows 155 catalog dishes with base prices, available ingredient notes, cookware, and chef requirements. Use **Sell or cook?** on any recipe card to compare raw and cooked totals for that batch. The raw ingredient helper adds recorded base sell values to your raw total.
 - **Greenmarket prices**, **Glenn’s Goods Today**, and **Trading** display the dedicated live Gameta pages in the Fieldbook. The embedded view starts at the server controls, with a source link above the board. Green Omnidex badges identify documented market or shop sources. Open a badge and copy the item name for the live board search. Stock changes throughout the day.
 
 ## Catalog and refresh

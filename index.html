@@ -7,7 +7,7 @@
   <meta name="description" content="A pocket companion for your Petit Planet adventures. Browse, collect, craft and plan.">
   <title>Starsea Fieldbook · Petit Planet Companion</title>
   <link rel="icon" href="icon.png">
-  <link rel="stylesheet" href="style.css?v=field-guides-1">
+  <link rel="stylesheet" href="style.css?v=recipe-compare-1">
   <script defer src="catalog.js"></script>
   <script defer src="art-map.js"></script>
   <script defer src="garden-data.js?v=voyage-1"></script>
@@ -16,9 +16,9 @@
   <script defer src="field-tools.js?v=market-mobile-1"></script>
   <script defer src="omnidex.js?v=crafting-1"></script>
   <script defer src="kitchen-data.js"></script>
-  <script defer src="kitchen.js"></script>
+  <script defer src="kitchen.js?v=recipe-compare-1"></script>
   <script defer src="crafting.js"></script>
-  <script defer src="app.js?v=field-guides-1"></script>
+  <script defer src="app.js?v=recipe-compare-1"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -50,6 +50,10 @@
   <dialog id="entry-dialog" aria-labelledby="entry-title">
     <button class="close" type="button" aria-label="Close entry">×</button>
     <div id="entry-content"></div>
+  </dialog>
+  <dialog id="kitchen-comparison" aria-labelledby="kitchen-comparison-title">
+    <form method="dialog"><button class="close" aria-label="Close comparison">×</button></form>
+    <div id="kitchen-comparison-content"></div>
   </dialog>
   <div role="status" id="toast" aria-live="polite"></div>
 </body>
