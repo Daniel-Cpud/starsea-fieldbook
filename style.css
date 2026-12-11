@@ -563,3 +563,35 @@ button.market-request-item:hover{background:#f8ecd5}
   .market-row-title{gap:8px}
   .native-market-list li:not(.market-request-row) .market-row-facts{flex-direction:column;align-items:flex-end;text-align:right}
 }
+
+[data-item-rarity]{--rarity-bg:#f5efe5;--rarity-edge:#e5dacc;background-color:var(--rarity-bg)}
+[data-item-rarity=common]{--rarity-bg:#eeecea;--rarity-edge:#dedad6}
+[data-item-rarity=uncommon]{--rarity-bg:#e1edf7;--rarity-edge:#cbddeb}
+[data-item-rarity=rare]{--rarity-bg:#eee3f7;--rarity-edge:#dcc8eb}
+[data-item-rarity=stellar]{--rarity-bg:#faedc8;--rarity-edge:#ecd7a0}
+[data-item-rarity=miracle]{--rarity-bg:#f5e6ee;--rarity-edge:#e4cddd;background-image:linear-gradient(130deg,#f6dfdf,#f9edce 36%,#e0efe6 68%,#e8e4f6)}
+.rarity-legend{display:flex;flex-wrap:wrap;gap:4px 11px;margin:6px 0 8px;padding:0;list-style:none;color:var(--muted);font-size:.77rem}
+.rarity-legend li{display:inline-flex;align-items:center;gap:4px}
+.rarity-legend span{width:12px;height:12px;border:1px solid var(--rarity-edge);border-radius:4px}
+.market-art[data-item-rarity],.craft-output-art[data-item-rarity]{border-color:var(--rarity-edge)}
+.islet-feature[data-item-rarity]{border-radius:6px}
+.plot-a{--plot-role:#bacda8}.plot-b{--plot-role:#a4bbaf}.plot-p{--plot-role:#bf8b56}.plot-s{--plot-role:#dcad9f}
+.plot-tile[data-item-rarity]{box-shadow:inset 0 0 0 2px var(--plot-role,transparent)}
+
+.proficiency-chart{font-size:.77rem}
+.proficiency-chart>p{margin:0 0 4px;color:var(--muted)}
+.proficiency-chart table{width:100%;border:1px solid #e8d9bf;border-spacing:0;border-radius:8px;overflow:hidden;font-variant-numeric:tabular-nums}
+.proficiency-chart :is(th,td){padding:4px 5px;text-align:left;white-space:nowrap;line-height:1.16}
+.proficiency-chart thead th{background:#f9edda;color:#715338;font-size:.73rem}
+.proficiency-chart tbody tr+tr :is(th,td){border-top:1px solid #eee5d7}
+.proficiency-chart small{font-size:.68rem;color:var(--muted)}
+.proficiency-chart .proficiency-price{font-weight:750;background:linear-gradient(to right,#f7edd6 var(--payout-width),transparent var(--payout-width))}
+.proficiency-result{font-weight:750}
+.proficiency-result.cook{color:#315939;background:#eef5e8}
+.proficiency-result.raw{color:#77451a;background:#f9eddb}
+.proficiency-result.tie{color:#6b6259;background:#f6f1e9}
+.proficiency-chart+.kitchen-payouts{margin-top:8px}
+.kitchen-price-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:971px){
+  .recipe-overview{grid-template-columns:minmax(145px,.95fr) minmax(0,1.6fr) minmax(195px,1.08fr)}
+}

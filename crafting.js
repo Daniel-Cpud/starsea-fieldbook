@@ -22,7 +22,7 @@ function craftMaterialRow(entry, qty, material) {
   const hasPrice = Number.isFinite(entry?.sellPrice);
   const name = entry ? nameOf(entry) : materialHtml(material);
   return `<li class="craft-material-row">
-    <span class="mini-art peach">${entry ? imageFor(entry) : ""}</span>
+    <span class="mini-art peach" ${rarityArt(entry)}>${entry ? imageFor(entry) : ""}</span>
     <div><strong>${entry ? `<button class="text-btn" data-open="${escape(entry.id)}">${escape(name)}</button>` : name}</strong>
       ${hasPrice ? `<small>Sell ${priceMarkup(fmt(entry.sellPrice))} each</small>` : "<small>Sell value unrecorded</small>"}</div>
     <b>×${fmt(qty)}</b></li>`;
@@ -64,7 +64,7 @@ function craftRow({ recipe, output, materials, total }) {
   const source = dexFact(recipe,"Obtained from");
   return `<article class="panel craft-recipe">
     <div class="craft-output">
-      <button class="craft-output-art ${group(item.kind)[1]}" data-open="${escape(item.id)}" aria-label="View ${escape(nameOf(item))}">${imageFor(item)}</button>
+      <button class="craft-output-art ${group(item.kind)[1]}" ${rarityArt(item)} data-open="${escape(item.id)}" aria-label="View ${escape(nameOf(item))}">${imageFor(item)}</button>
       <div>
         <p class="eyebrow">${escape(output?.subCategory || output?.category || "Inspo Card")}</p>
         <h2><button class="text-btn" data-open="${escape(item.id)}">${escape(nameOf(item))}</button></h2>

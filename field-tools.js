@@ -63,7 +63,7 @@ function isletArt(islet) {
   const planet = islet.galaxy === "Taffeh" ? "planetoid.tafa" : "planetoid.hexia";
   return `<span class="islet-art ${escape(islet.zoneId)}" aria-hidden="true">
     <span class="islet-orbit"></span><span class="islet-planet">${pngMarkup(planet)}</span>
-    ${feature ? `<span class="islet-feature">${imageFor(byId.get(feature),false,"")}</span>` : ""}</span>`;
+    ${feature ? `<span class="islet-feature" ${rarityArt(byId.get(feature))}>${imageFor(byId.get(feature),false,"")}</span>` : ""}</span>`;
 }
 
 function atlasCard(islet) {

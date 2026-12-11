@@ -102,6 +102,32 @@ const allNames = new Map(entries.map((entry) => [entry.id,
 ]));
 const monthName = (month) => new Intl.DateTimeFormat("en", { month: "long" }).format(new Date(2026, month));
 
+const rarityTiers = ["Common", "Uncommon", "Rare", "Stellar", "Miracle"];
+const rarityByEntry = new Map(Object.entries(window.FIELD_RARITY || {}).flatMap(([tier,ids]) =>
+  ids.map((id) => [id,tier])));
+const flowerRarities = new Map(gardenData.variants.map(({id,tier}) => [id,tier]));
+const cropRarities = {
+  Stunted:"Common", Regular:"Uncommon", Plump:"Rare", Strange:"Rare",
+  Dreamcrown:"Stellar", "Radiant Crown":"Stellar"
+};
+
+function itemRarity(entry, marketId) {
+  if (!entry) return marketId ? rarityByEntry.get(`clothing.${marketId}`) : undefined;
+  return dexFact(entry,"Quality") || rarityByEntry.get(entry.id) || flowerRarities.get(entry.id)
+    || cropRarities[dexFact(entry,"Grade")] || rarityTiers[entry.cookingGrade || entry.rarity];
+}
+
+function rarityArt(entry, marketId) {
+  const tier = itemRarity(entry,marketId);
+  return rarityTiers.includes(tier)
+    ? `data-item-rarity="${tier.toLowerCase()}" title="${tier}"` : 'data-item-rarity="unrecorded"';
+}
+
+function rarityLegend() {
+  return `<ul class="rarity-legend" aria-label="Rarity colors">${rarityTiers.map((tier) =>
+    `<li><span data-item-rarity="${tier.toLowerCase()}" aria-hidden="true"></span>${tier}</li>`).join("")}</ul>`;
+}
+
 function gamePng(entry) {
   const relative = entry.pieces?.find((item) => byId.get(item.id)?.icon) || entry.keeper || entry.featured?.[0];
   const icon = entry.icon || byId.get(relative?.id)?.icon;
@@ -136,7 +162,7 @@ function card(entry, eager = false) {
   const dish = dishById.get(entry.id);
   return `<article class="card">
     <button class="card-open" data-open="${escape(entry.id)}">
-      <span class="card-art ${tint}">${imageFor(entry, eager)}</span>
+      <span class="card-art ${tint}" ${rarityArt(entry)}>${imageFor(entry, eager)}</span>
       <span class="card-text"><span class="card-kind">${escape(human(category))}</span>
       <strong>${escape(nameOf(entry))}</strong>
       ${Number.isFinite(entry.sellPrice) ? `<span class="card-meta"><small>Sell</small>${priceMarkup(fmt(entry.sellPrice))}</span>` : ""}
@@ -242,6 +268,7 @@ function catalogView() {
       </div>
       ${isCreature ? dexCatchControls(scope) : ""}
     </div>
+    ${rarityLegend()}
     <div id="results"></div>`;
 }
 function renderResults(animate = false) {
@@ -265,7 +292,7 @@ function neighborGiftsView() {
   return `${heading("NEIGHBORS", "Neighbor gifts", "Open a neighbor’s card to see their gifts and details.")}
     <div class="cards neighbor-cards">${neighbors.map((entry) => `<article class="card">
       <button class="card-open" data-open="${escape(entry.id)}">
-        <span class="card-art butter">${imageFor(entry)}</span>
+        <span class="card-art butter" ${rarityArt(entry)}>${imageFor(entry)}</span>
         <span class="card-text"><strong>${escape(nameOf(entry))}</strong>
         <small class="card-meta">${entry.birthday
           ? `Birthday · ${monthName(entry.birthday.month - 1)} ${entry.birthday.day}`
@@ -316,8 +343,8 @@ function showEntry(id) {
   }).join("");
   const extras = Array.isArray(entry.extra) ? entry.extra.filter((extra) => extra.label && extra.value && !(dish && ["Ingredients", "Cooked in"].includes(extra.label)))
     .map((extra) => `<div><dt>${escape(extra.label)}</dt><dd>${valueHtml(extra.value)}</dd></div>`).join("") : "";
-  $("#entry-content").innerHTML = `<div class="entry-banner ${tint}">${imageFor(entry, true)}</div>
-    <div class="entry-body"><p class="eyebrow">${escape(label)}${entry.catalogNo ? ` · #${escape(entry.catalogNo)}` : ""}</p>
+  $("#entry-content").innerHTML = `<div class="entry-banner ${tint}" ${rarityArt(entry)}>${imageFor(entry, true)}</div>
+    <div class="entry-body"><p class="eyebrow">${escape(label)}${entry.catalogNo ? ` · #${escape(entry.catalogNo)}` : ""}${itemRarity(entry) ? ` · ${escape(itemRarity(entry))}` : ""}</p>
     <h2 id="entry-title">${escape(nameOf(entry))}</h2>${typeof entry.description === "string" ? `<p class="description">${escape(entry.description)}</p>` : ""}
     ${entry.materials?.length ? `<section class="recipe"><h3>Recipe materials</h3>
       <ul>${entry.materials.map((material) => `<li>${materialHtml(material)} <strong>× ${escape(material.qty ?? 1)}</strong></li>`).join("")}</ul>

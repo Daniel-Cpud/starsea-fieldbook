@@ -13,7 +13,7 @@ function gardenAsset(id, label) {
   const entry = byId.get(id);
   const title = label || (entry ? nameOf(entry) : id);
   const picture = entry ? imageFor(entry) : '<span aria-hidden="true" class="art-fallback">Artwork unavailable</span>';
-  return `<span class="garden-art mint" aria-hidden="true">${picture}</span><strong>${escape(title)}</strong>`;
+  return `<span class="garden-art mint" ${rarityArt(entry)} aria-hidden="true">${picture}</span><strong>${escape(title)}</strong>`;
 }
 
 function gardenItem(id, label, subtitle = "") {
@@ -29,7 +29,7 @@ function pattern(rows, legend, label) {
       const item = legend[tile];
       if (tile === ".") return '<span class="plot-tile plot-empty" aria-hidden="true">·</span>';
       const entry = byId.get(item.id);
-      return `<span class="plot-tile plot-${tile.toLowerCase()}" aria-hidden="true">${entry ? imageFor(entry, false, tile) : tile}</span>`;
+      return `<span class="plot-tile plot-${tile.toLowerCase()}" ${entry ? rarityArt(entry) : ""} aria-hidden="true">${entry ? imageFor(entry, false, tile) : tile}</span>`;
     })).join("")}
   </div><div class="plot-legend">${Object.entries(legend).map(([key, entry]) =>
     `<span><i class="plot-${key === "." ? "empty" : key.toLowerCase()}"></i>${escape(entry.label)}</span>`).join("")}</div></div>`;

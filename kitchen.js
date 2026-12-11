@@ -63,7 +63,7 @@ function ingredientSlots(dish) {
 
 function kitchenDraft(dish) {
   if (!kitchenDrafts.has(dish.id)) {
-    kitchenDrafts.set(dish.id,{ picks:ingredientSlots(dish).map(({choices}) => choices[0]), level:1, raw:"", cooked:"" });
+    kitchenDrafts.set(dish.id,{ picks:ingredientSlots(dish).map(({choices}) => choices[0]), raw:"", cooked:"" });
   }
   return kitchenDrafts.get(dish.id);
 }
@@ -71,7 +71,7 @@ function kitchenDraft(dish) {
 function kitchenView() {
   const types = [...new Set(kitchenDishes.map((dish) => dish.type))].filter(Boolean).sort();
   return `<section class="kitchen-banner"><div><p class="eyebrow">STARSEA KITCHEN</p>
-    <h1>Kitchen Menu</h1><p>Choose your ingredients and compare what they earn raw or cooked.</p></div>
+    <h1>Kitchen Menu</h1><p>Choose your ingredients and compare raw and cooked prices at every proficiency level.</p></div>
     <div class="kitchen-banner-art" aria-hidden="true">${imageFor(byId.get("recipe.2010024"),true)}</div></section>
     <div class="filters kitchen-filters">
       <label class="inline-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Search dishes or ingredients</span>
@@ -100,7 +100,7 @@ function kitchenSlot(dish, index, slot, entry) {
   const expanded = kitchen.picker?.dish === dish.id && kitchen.picker.index === index;
   return `<button type="button" class="kitchen-slot" data-ingredient-slot="${index}" aria-expanded="${expanded}"
       ${slot.choices.length ? "" : "disabled"}>
-    <span class="mini-art mint">${ingredientArt(entry)}</span>
+    <span class="mini-art mint" ${rarityArt(entry)}>${ingredientArt(entry)}</span>
     <span><small>${escape(slot.label)}</small><strong>${escape(nameOf(entry) || "No catalog match")}</strong>
       ${entry ? `<small>${priceMarkup(fmt(entry.sellPrice))}</small>` : ""}</span></button>`;
 }
@@ -113,7 +113,7 @@ function kitchenRow(dish) {
   return `<article class="dish-card kitchen-row" data-kitchen-row="${escape(dish.id)}">
     <div class="recipe-overview">
       <button class="dish-open" type="button" data-open="${escape(dish.id)}">
-        <span class="dish-art ${dish.type === "Drink" ? "mint" : dish.type === "Dessert" ? "rose" : "butter"}">${entry ? imageFor(entry) : ""}</span>
+        <span class="dish-art" ${rarityArt(entry)}>${entry ? imageFor(entry) : ""}</span>
         <span class="dish-copy"><span class="dish-type">${escape([dish.type,dish.category].filter(Boolean).join(" · "))}</span>
         <strong>${escape(title)}</strong>
         <small>${escape([dish.cookware,dish.chef ? `Chef Lv. ${dish.chef}` : ""].filter(Boolean).join(" · "))}</small></span>
@@ -125,13 +125,12 @@ function kitchenRow(dish) {
     </div>
     <div class="ingredient-picker-host">${kitchen.picker?.dish === dish.id ? ingredientPicker(dish) : ""}</div>
     ${slots.length ? `<details class="kitchen-prices">
-      <summary>Proficiency and sale quotes</summary>
-      <div class="kitchen-price-options"><div><p>Dish proficiency</p><div class="segments" aria-label="Dish proficiency">
-        ${proficiencyBonuses.map((bonus,index) => `<button type="button" data-kitchen-level="${index + 1}" aria-pressed="${draft.level === index + 1}">Lv. ${index + 1} · +${bonus}%</button>`).join("")}</div></div>
+      <summary>Compare actual sale quotes</summary>
+      <div class="kitchen-price-options">
       <label>Raw sale quote<input type="number" min="0" max="1000000000" step="1" inputmode="numeric" data-kitchen-quote="raw" placeholder="Catalog sum" value="${escape(draft.raw)}"></label>
       <label>Cooked sale quote<input type="number" min="0" max="1000000000" step="1" inputmode="numeric" data-kitchen-quote="cooked" placeholder="Estimated value" value="${escape(draft.cooked)}"></label>
       </div>
-      <p class="kitchen-note">Use quotes for one dish and the same set of ingredients.</p>
+      <p class="kitchen-note">Use quotes for one dish and the same set of ingredients. A cooked quote gives a separate comparison beside the proficiency estimates.</p>
       </details>` : ""}</article>`;
 }
 
@@ -157,44 +156,64 @@ function estimatedCookingPrice(raw,level) {
   return raw === null ? null : raw + Math.floor(raw * proficiencyBonuses[level - 1] / 100);
 }
 
-function bestCookingPicks(dish,level) {
+function bestCookingPicks(dish) {
   const slots = ingredientSlots(dish);
   if (!slots.length || slots.some(({choices}) => !choices.length)) return [];
   const highest = slots.map(({choices}) => choices.at(-1));
   const cheapest = slots.map(({choices}) => choices[0]);
+  const top = proficiencyBonuses.length;
   const margin = (picks) => {
     const raw = ingredientPrice(picks);
-    return estimatedCookingPrice(raw,level) - raw;
+    return estimatedCookingPrice(raw,top) - raw;
   };
   return margin(highest) > margin(cheapest) ? highest : cheapest;
 }
 
+function proficiencyChart(raw,catalogSum) {
+  const values = proficiencyBonuses.map((_,index) => estimatedCookingPrice(catalogSum,index + 1));
+  const max = Math.max(1,raw,...values);
+  return `<div class="proficiency-chart">
+    <p>Raw ${priceMarkup(fmt(raw))}</p>
+    <table aria-label="Raw versus cooked by proficiency">
+      <thead><tr><th scope="col">Level</th><th scope="col">Cooked est.</th><th scope="col">Better</th></tr></thead>
+      <tbody>${values.map((cooked,index) => {
+        const diff = cooked - raw;
+        const verdict = diff > 0 ? "Cook" : diff < 0 ? "Sell raw" : "Tie";
+        const tint = diff > 0 ? "cook" : diff < 0 ? "raw" : "tie";
+        const width = Math.round(100 * cooked / max);
+        return `<tr><th scope="row">Lv. ${index + 1} <small>+${proficiencyBonuses[index]}%</small></th>
+          <td class="proficiency-price" style="--payout-width:${width}%">${fmt(cooked)} <span class="sr-only">Dough</span></td>
+          <td class="proficiency-result ${tint}">${verdict}${diff ? ` <small>+${fmt(Math.abs(diff))}</small>` : ""}</td></tr>`;
+      }).join("")}</tbody>
+    </table></div>`;
+}
+
 function kitchenVerdict(dish,draft) {
   const catalogSum = ingredientPrice(draft.picks);
+  const rawQuote = saleQuote(draft.raw);
+  const cookedQuote = saleQuote(draft.cooked);
   if (catalogSum === null) return `<p>${draft.picks.length
     ? "Some ingredient values are missing. Enter both sale quotes to compare."
     : `Catalog value ${priceMarkup(fmt(dish.price))}`}</p>
-    ${!draft.picks.length || saleQuote(draft.raw) === null || saleQuote(draft.cooked) === null
-      ? "" : kitchenPayout(dish,saleQuote(draft.raw),saleQuote(draft.cooked),false)}`;
-  const raw = saleQuote(draft.raw) ?? catalogSum;
-  const quote = saleQuote(draft.cooked);
-  const best = bestCookingPicks(dish,draft.level);
+    ${!draft.picks.length || rawQuote === null || cookedQuote === null
+      ? "" : kitchenPayout(dish,rawQuote,cookedQuote)}`;
+  const raw = rawQuote ?? catalogSum;
+  const best = bestCookingPicks(dish);
   const suggested = best.some((entry,index) => entry.id !== draft.picks[index]?.id);
-  return `${kitchenPayout(dish,raw,quote ?? estimatedCookingPrice(catalogSum,draft.level),quote === null)}
-    ${suggested ? '<button type="button" class="button outline kitchen-suggest" data-best-ingredients>Use best estimated combo</button>'
-      : quote === null && saleQuote(draft.raw) === null ? `<small class="kitchen-combo-note">${estimatedCookingPrice(catalogSum,draft.level) > catalogSum
-        ? "Best estimated combo" : "Lowest-cost combo"}</small>` : ""}`;
+  return `${proficiencyChart(raw,catalogSum)}
+    ${cookedQuote !== null ? kitchenPayout(dish,raw,cookedQuote) : ""}
+    ${suggested ? '<button type="button" class="button outline kitchen-suggest" data-best-ingredients>Use best estimated combo</button>' : ""}`;
 }
 
-function kitchenPayout(dish, raw, cooked, estimated) {
+function kitchenPayout(dish, raw, cooked) {
   const diff = cooked - raw;
   const verdict = diff > 0 ? "Cook" : diff < 0 ? "Sell raw" : "Same payout";
   const art = diff > 0 ? pngMarkup(dish.id) : pngMarkup("currency.200002");
   const amount = (price) => `${priceMarkup(fmt(price))}`;
   return `<div class="kitchen-payouts">
-    <span>Raw ${amount(raw)}</span><span>${estimated ? "Cooked est." : "Cooked quote"} ${amount(cooked)}</span>
+    <span>Raw ${amount(raw)}</span><span>Cooked quote ${amount(cooked)}</span>
     </div><div class="kitchen-stamp ${diff > 0 ? "cook" : diff < 0 ? "raw" : "tie"}">
-    <span class="mini-art" aria-hidden="true">${art}</span><strong>${verdict}</strong>
+    <span class="mini-art" ${rarityArt(byId.get(diff > 0 ? dish.id : "currency.200002"))} aria-hidden="true">${art}</span><strong>${verdict}</strong>
     ${diff ? `<small>+${fmt(Math.abs(diff))} Dough</small>` : ""}</div>`;
 }
 
@@ -215,7 +234,7 @@ function ingredientChoices(dish) {
     matchesWords(`${nameOf(entry)} ${entry.name.eng}`,query));
   return choices.length ? `<ul class="ingredient-choice-list">${choices.map((entry) => `<li>
     <button type="button" data-ingredient-choice="${escape(entry.id)}" aria-pressed="${entry === current}">
-      <span class="mini-art mint">${ingredientArt(entry)}</span>
+      <span class="mini-art mint" ${rarityArt(entry)}>${ingredientArt(entry)}</span>
       <span><strong>${escape(nameOf(entry))}</strong><small>${priceMarkup(fmt(entry.sellPrice))}</small></span>
     </button></li>`).join("")}</ul>` : "<p>No compatible ingredients match this search.</p>";
 }
@@ -280,13 +299,9 @@ function handleKitchenClick(button) {
     closeIngredientPicker();
     draft.picks[index] = entry;
     updateKitchenPicks(dish,row,index);
-  } else if (button.dataset.kitchenLevel) {
-    draft.level = Number(button.dataset.kitchenLevel);
-    row.querySelectorAll("[data-kitchen-level]").forEach((option) => option.setAttribute("aria-pressed",String(option === button)));
-    row.querySelector(".kitchen-verdict").innerHTML = kitchenVerdict(dish,draft);
   } else if (button.hasAttribute("data-best-ingredients")) {
     closeIngredientPicker();
-    draft.picks = bestCookingPicks(dish,draft.level);
+    draft.picks = bestCookingPicks(dish);
     updateKitchenPicks(dish,row,0);
   }
 }

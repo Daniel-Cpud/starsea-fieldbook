@@ -91,7 +91,7 @@ function dexCards(rows) {
   return `<div class="dex-table-scroll"><table class="dex-table"><thead><tr><th>Creature</th><th>Habitat</th><th>Time</th><th>Season &amp; weather</th><th>Sell price</th></tr></thead>
   <tbody>${rows.map((entry) => {
     const facts = dexSummary(entry);
-    return `<tr><th scope="row"><button class="dex-creature-link" data-open="${escape(entry.id)}"><span class="mini-art mint">${imageFor(entry)}</span>
+    return `<tr><th scope="row"><button class="dex-creature-link" data-open="${escape(entry.id)}"><span class="mini-art mint" ${rarityArt(entry)}>${imageFor(entry)}</span>
       <span>${escape(nameOf(entry))}<small>${escape(facts.location)}</small></span></button></th>
       <td>${escape(facts.habitat)}</td><td>${escape(facts.time)}</td><td>${escape(facts.season)}<small>${escape(facts.weather)}</small></td>
       <td>${Number.isFinite(entry.sellPrice) ? priceMarkup(fmt(entry.sellPrice)) : "Unrecorded"}</td></tr>`;

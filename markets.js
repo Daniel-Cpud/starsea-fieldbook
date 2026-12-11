@@ -41,7 +41,7 @@ function marketItemArt(item, entry, eager = false) {
   const catalogArt = entry && gamePng(entry);
   const primary = catalogArt || vendorArt;
   const altArt = catalogArt && vendorArt ? ` data-market-art-backup="${escape(vendorArt)}"` : "";
-  return `<span class="market-art mint" aria-hidden="true">
+  return `<span class="market-art mint" ${rarityArt(entry,item)} aria-hidden="true">
     <span class="art-fallback">Art unavailable</span>${primary ? `<img src="${escape(primary)}" alt="" ${eager ? "" : 'loading="lazy"'}
       decoding="async" referrerpolicy="no-referrer"${altArt}>` : ""}</span>`;
 }
