@@ -309,18 +309,23 @@ function planner() {
 function market() {
   const crops = Object.values(gardenData.cropGrades).flat().map((row) => byId.get(row.ref))
     .filter(Boolean).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
-  return `${heading("CROP SALES", "Greenmarket", "Check live listings, then compare what your harvest could earn.")}
-    ${marketEmbed("starmigo")}
-    <div class="market-grid">
-      <section class="panel"><div class="panel-title"><div><h2>Harvest calculator</h2><p>Enter the current offers you want to compare.</p></div></div>
+  return `${heading("CROP SALES", "Greenmarket", "Check current crop prices on HoYoverse’s official market.")}
+    <section class="panel official-market">
+      <div class="official-market-art" aria-hidden="true">${pngMarkup("crop.30220")}</div>
+      <div><h2>Starmigo Market</h2><p>Sign in with the HoYoverse account you use for Petit Planet to see live offers and Star Codes.</p>
+        <a class="button gold" href="${escape(marketUrl)}" target="_blank" rel="noopener noreferrer">Open official Starmigo Market</a></div>
+    </section>
+    <details class="panel market-grid market-extra">
+      <summary>Harvest calculator</summary>
+      <div class="market-extra-body">
         <form id="market-form">
         <label>Crop<select id="market-crop"><option value="">Choose a crop</option>${crops.map((entry) => `<option value="${escape(entry.id)}"${state.market.crop === entry.id ? " selected" : ""}>${escape(nameOf(entry))}</option>`).join("")}</select></label>
         <div class="market-inputs">
         ${[["qty", "Harvest quantity", 1], ["local", "Your price per crop", ""], ["offer", "Other price per crop", ""]].map(([key, label, fallback]) => `<label>${label}<input type="number" min="0" max="1000000" step="1" name="${key}" value="${escape(state.market[key] ?? fallback)}"></label>`).join("")}
         </div></form>
         <div id="market-results" aria-live="polite"></div>
-      </section>
-    </div>`;
+      </div>
+    </details>`;
 }
 function marketTotals() {
   const form = $("#market-form");
@@ -396,6 +401,7 @@ function render(animate = false) {
   renderNav();
   $("#global-query").value = state.view === "catalog" ? state.query : "";
   const main = $("#main");
+  main.dataset.view = state.view;
   if (state.view === "home") main.innerHTML = home();
   if (state.view === "catalog") {
     main.innerHTML = catalogView();
@@ -479,7 +485,6 @@ document.addEventListener("click", (event) => {
     $("#results .card-open, #results .dex-creature-link")?.focus({ preventScroll: true });
   }
   if (data.open) showEntry(data.open);
-  if (data.marketEmbed) toggleMarketEmbed(button);
   if (state.view === "garden") handleGardenButton(button);
   if (state.view === "atlas" || state.view === "shops") handleFieldClick(button);
   if (data.removeRecipe) {

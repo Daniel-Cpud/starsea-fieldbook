@@ -188,13 +188,12 @@ function handleGardenButton(button) {
 }
 
 function shopsView() {
-  return `${heading("SHOPPING ACROSS THE STARSEA", "Daily shops", "Find today’s Glenn’s Goods stock on shared planets and visit to buy in-game.")}
-  <div class="two-col">
-    <div class="span-two">${marketEmbed("glenn")}</div>
-    <section class="panel"><div class="panel-title"><div><h2>Visit a listed planet</h2></div></div>
-      <ol class="grow-steps"><li>Match your in-game server to the board.</li><li>Copy the listing’s Star Code and enter it in Petit Planet’s visit interface.</li><li>Check Glenn’s shop and its display area. Stock can change or sell out.</li></ol>
-      <p class="garden-note">A Star Code is a visiting address. Gameta publishes the stock reported for shared planets.</p>
-    </section>
-    <section class="panel span-two"><div class="panel-title"><div><h2>Looking for crop prices?</h2><p>Check live Starmigo Market listings or compare two offers with the harvest calculator.</p></div><button class="button outline" data-view="market">Open Greenmarket</button></div></section>
-  </div>${shopIndex()}`;
+  return `<header class="shop-board-heading"><div><h1>Daily shops</h1>
+    <p>Pick your server, find an item, and copy its Star Code.</p></div><small>Live board by Gameta</small></header>
+    <div class="market-frame" id="glenn-board">
+      <iframe title="Glenn’s Goods today · Gameta" src="https://gameta.gg/petit-planet/glenns-goods/"
+        sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write"
+        referrerpolicy="no-referrer"></iframe>
+    </div>
+    <details class="panel market-extra shop-extra"><summary>Shop catalog</summary>${shopIndex()}</details>`;
 }

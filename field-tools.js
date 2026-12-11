@@ -19,38 +19,6 @@ const stock = { vendor: "", query: "", limit: 18 };
 let giftNeighbor = "";
 let fieldTimer;
 
-function marketEmbed(key) {
-  const official = key === "starmigo";
-  return `<section class="panel market-embed">
-    <div class="panel-title"><div><p class="eyebrow">${official ? "HOYOVERSE · OFFICIAL" : "GAMETA · COMMUNITY"}</p>
-    <h2>${official ? "Starmigo Market" : "Glenn’s Goods today"}</h2><p>${official
-      ? "Compare live crop prices and Star Codes. HoYoverse requires an account."
-      : "Search today’s shared-planet stock, prices, and Star Codes."}</p></div>
-    <button class="button gold" type="button" data-market-embed="${key}" aria-controls="${key}-board" aria-expanded="false">Show board</button></div>
-    <div class="market-frame" id="${key}-board" hidden></div></section>`;
-}
-
-function toggleMarketEmbed(button) {
-  const key = button.dataset.marketEmbed;
-  const wrapper = document.getElementById(`${key}-board`);
-  const official = key === "starmigo";
-  const open = wrapper.hidden;
-  wrapper.hidden = !open;
-  button.setAttribute("aria-expanded", String(open));
-  button.textContent = open ? "Hide board" : "Show board";
-  if (!open) {
-    wrapper.replaceChildren();
-    return;
-  }
-  const frame = document.createElement("iframe");
-  frame.title = official ? "Official Starmigo Market" : "Gameta Glenn’s Goods stock";
-  frame.referrerPolicy = "no-referrer";
-  frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
-  frame.setAttribute("allow", "clipboard-write");
-  frame.src = official ? marketUrl : "https://gameta.gg/petit-planet/glenns-goods/";
-  wrapper.append(frame);
-}
-
 function matchesWords(text, query) {
   return query.toLocaleLowerCase().trim().split(/\s+/).every((word) => text.toLocaleLowerCase().includes(word));
 }
@@ -247,8 +215,7 @@ function giftFinder() {
 
 function shopIndex() {
   const vendors = [...new Set(referenceData.shops.map((row) => row.vendor))];
-  return `<section class="panel shop-index">
-    <div class="panel-title"><div><h2>Shop catalog</h2><p>Look up stores, prices, unlock levels, and rotation rules.</p></div></div>
+  return `<section class="shop-index market-extra-body" aria-label="Reference shop listings">
     <div class="filters-row"><label class="inline-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Search shop catalog</span>
       <input type="search" id="stock-query" value="${escape(stock.query)}" placeholder="Try Star Anchor or flooring"></label>
       <label class="select"><span class="sr-only">Filter by store</span><select id="stock-vendor">

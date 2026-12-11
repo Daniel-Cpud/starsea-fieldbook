@@ -8,8 +8,8 @@ If you received the ZIP, extract the whole folder first. Open **index.html** fro
 - **Garden lab** shows 49 documented flower crosses, 93 illustrated flower variants, step-by-step routes, and planting patterns. All 144 crop grades across 16 crops have bundled PNG thumbnails, including 64 Radiant Crowns.
 - **Starsea atlas** shows 44 islets and encounters on zoomable zone charts, searchable by name, type, creature, material, or neighbor. Open a destination for its recorded unlock, tier odds, and finds. Add destinations to a local voyage plan to see landing order and the estimated Star Anchors needed.
 - **Daily planner** uses your device date for its checklist. It also shows recorded neighbor birthdays and gift preferences and combines the materials for recipes added to your crafting list.
-- **Greenmarket** embeds HoYoverse’s Starmigo Market. Select **Show board** to load it and sign in with HoYoverse within the board. The harvest calculator also compares two prices you enter.
-- **Daily shops** embeds Gameta’s live community stock board for Glenn’s Goods items, prices, and Star Codes. Select **Show board**, choose the same server as your game, and enter the visiting code in-game. The shop catalog also lists 1,338 documented shop entries with recorded prices, rotation rules, and unlock levels.
+- **Greenmarket** opens HoYoverse’s official Starmigo Market in its own tab for account sign-in. Expand the harvest calculator to compare two prices you enter.
+- **Daily shops** loads Gameta’s live Glenn’s Goods board directly in a full-width panel. Choose the same server as your game and use the listed Star Code in-game. Below the live board, expand the shop catalog for 1,338 documented shop entries with recorded prices, rotation rules, and unlock levels.
 
 ## Catalog and refresh
 

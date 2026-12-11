@@ -370,17 +370,32 @@ button.garden-item:hover{transform:translateY(-3px);border-color:#cda574}
 .motion-toggle{width:auto;min-width:50px;padding:0 8px;font-weight:800}
 .sparkle-burst span{width:12px;height:12px;background:currentColor;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
 .atlas-list-icon{width:48px;color:#765030;background:#f4e6ce;border-radius:6px;padding:2px 3px;font-size:.7rem;font-weight:800}
-.market-embed .panel-title{align-items:center;margin-bottom:0}
-.market-embed h2{margin-top:3px}
-.market-embed .panel-title button{flex:none}
-.market-frame{margin-top:12px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
-.market-frame iframe{display:block;width:100%;height:clamp(530px,78vh,950px);border:0}
+.official-market{display:flex;align-items:center;gap:18px;padding:24px}
+.official-market-art{display:grid;place-items:center;flex:none;width:84px;aspect-ratio:1;border-radius:20px;background:#f4e3bf}
+.official-market-art img{width:63%;height:63%;object-fit:contain;filter:drop-shadow(0 3px 4px #76522b35)}
+.official-market h2{font-size:clamp(1.65rem,3vw,2.1rem);margin-bottom:3px}
+.official-market .button{margin-top:13px}
+.market-extra{margin-top:14px;padding:0}
+.market-extra summary{padding:12px 16px;cursor:pointer;font-family:var(--display);font-weight:700}
+.market-extra-body{padding:0 16px 16px}
+.shop-extra .shop-index{margin-top:0}
+main[data-view=shops]{width:100%;padding:14px clamp(12px,1.6vw,22px) 20px}
+.shop-board-heading{display:flex;justify-content:space-between;align-items:end;gap:8px;margin-bottom:10px}
+.shop-board-heading h1{font-size:clamp(1.6rem,3vw,2.25rem);line-height:1.08;letter-spacing:-.025em}
+.shop-board-heading p{color:var(--muted);font-size:.9rem;margin-top:3px}
+.shop-board-heading small{color:var(--muted);font-size:.78rem;white-space:nowrap}
+.market-frame{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+.market-frame iframe{display:block;width:100%;height:max(572px,calc(100dvh - 158px));border:0}
 @media (max-width:760px){
   .rail{border-right:0;border-bottom:1px solid var(--line)}
   .nav-art{height:16px}
   .nav-art img{width:16px;height:16px}
   .quick-icon img{width:25px;height:25px}
   .voyage-pin{font-size:.61rem}
+  .official-market{gap:10px;padding:15px}
+  .official-market-art{width:55px;border-radius:12px}
+  .shop-board-heading{align-items:start;flex-direction:column;gap:4px}
+  .market-frame iframe{height:max(520px,calc(100dvh - 212px))}
 }
 
 /* Omnidex shelves and catch guides */
