@@ -314,19 +314,23 @@ function marketBoardView(key) {
     <section class="panel market-native">
       <div class="market-refresh"><span>Last refresh <time id="market-refresh-time">Checking…</time></span>
         <span>${marketRefreshNote(key)}</span></div>
-      ${serverButtons(key)}
-      ${key === "market" ? greenmarketTabs(id) : ""}
-      ${!id && key === "trading" ? `<div class="segments market-mode" aria-label="Trading activity">
+      <div class="market-filter-row">
+        ${serverButtons(key)}
+        ${!id && key !== "market" ? `<label class="inline-search market-search"><span class="search-icon" aria-hidden="true"></span>
+          <span class="sr-only">Search market items</span><input id="market-search" type="search" value="${escape(query)}" placeholder="Search items…"></label>` : ""}
+        ${key === "market" ? greenmarketTabs(id) : ""}
+      </div>
+      ${!id && key !== "market" ? `<div class="market-filter-tools">
+        ${key === "trading" ? `<div class="segments market-mode" aria-label="Trading activity">
         <button data-market-mode="offers" aria-pressed="${mode === "offers"}">Offers</button>
         <button data-market-mode="requests" aria-pressed="${mode === "requests"}">Requests</button></div>` : ""}
-      ${!id && key !== "market" ? `<label class="inline-search market-search"><span class="search-icon" aria-hidden="true"></span>
-        <span class="sr-only">Search market items</span><input id="market-search" type="search" value="${escape(query)}" placeholder="Search items…"></label><div id="market-categories" class="market-categories"></div>` : ""}
-      ${key === "shops" && !id ? `<div class="glenn-browse-tools">
-        <button class="button gold glenn-randomizer" type="button" data-glenn-randomize disabled>
-          <span class="glenn-randomizer-art" aria-hidden="true">${pngMarkup("planetoid.hexia")}</span>
-          <span data-glenn-randomizer-label>Randomizer</span></button>
-        <button class="button outline" type="button" data-glenn-sort hidden>Most stocked</button>
-      </div>` : ""}
+        <div id="market-categories" class="market-categories"></div>
+        ${key === "shops" ? `<div class="glenn-browse-tools">
+          <button class="button gold glenn-randomizer" type="button" data-glenn-randomize disabled>
+            <span class="glenn-randomizer-art" aria-hidden="true">${pngMarkup("planetoid.hexia")}</span>
+            <span data-glenn-randomizer-label>Randomizer</span></button>
+          <button class="button outline" type="button" data-glenn-sort hidden>Most stocked</button>
+        </div>` : ""}</div>` : ""}
       <div id="market-native-results"><p>Loading market reports…</p></div>
     </section>`;
 }
