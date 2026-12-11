@@ -13,7 +13,7 @@ function gardenOptions(values, current) {
 function gardenAsset(id, label) {
   const entry = byId.get(id);
   const title = label || (entry ? nameOf(entry) : id);
-  const picture = entry ? imageFor(entry) : '<span aria-hidden="true" class="art-fallback">🌱</span>';
+  const picture = entry ? imageFor(entry) : '<span aria-hidden="true" class="art-fallback">Artwork unavailable</span>';
   return `<span class="garden-art mint" aria-hidden="true">${picture}</span><strong>${escape(title)}</strong>`;
 }
 
@@ -30,7 +30,7 @@ function pattern(rows, legend, label) {
       const item = legend[tile];
       if (tile === ".") return '<span class="plot-tile plot-empty" aria-hidden="true">·</span>';
       const entry = byId.get(item.id);
-      return `<span class="plot-tile plot-${tile.toLowerCase()}" aria-hidden="true">${entry ? imageFor(entry) : tile}</span>`;
+      return `<span class="plot-tile plot-${tile.toLowerCase()}" aria-hidden="true">${entry ? imageFor(entry, false, tile) : tile}</span>`;
     })).join("")}
   </div><div class="plot-legend">${Object.entries(legend).map(([key, entry]) =>
     `<span><i class="plot-${key === "." ? "empty" : key.toLowerCase()}"></i>${escape(entry.label)}</span>`).join("")}</div></div>`;
@@ -39,8 +39,8 @@ function pattern(rows, legend, label) {
 function gardenView() {
   return `${heading("GROWING GUIDE", "Garden lab", "Look up flower crosses and plan your crop beds with illustrated patterns.")}
     <div class="segments garden-tabs" aria-label="Garden activity">
-      <button data-garden-tab="flowers" aria-pressed="${garden.tab === "flowers"}">❀ Flower breeding</button>
-      <button data-garden-tab="crops" aria-pressed="${garden.tab === "crops"}">🌱 Crop mutations</button>
+      <button data-garden-tab="flowers" aria-pressed="${garden.tab === "flowers"}">Flower breeding</button>
+      <button data-garden-tab="crops" aria-pressed="${garden.tab === "crops"}">Crop mutations</button>
     </div>
     <div id="garden-body">${garden.tab === "flowers" ? flowerView() : cropView()}</div>`;
 }
@@ -88,7 +88,7 @@ function flowerView() {
     </section>
     <section class="panel"><div class="panel-title"><div><h2>All crosses for ${escape(garden.species)}</h2><p>Choose a cross to load its parents and planting pattern.</p></div></div>
       ${pairs.length ? `<div class="cross-list">${pairs.map((pair, index) => `<button type="button" class="line" data-use-cross="${index}">
-      <span class="mini-art mint">${byId.has(pair.result) ? imageFor(byId.get(pair.result)) : "❀"}</span><span><strong>${escape(title(pair.result))}</strong><small>${escape(title(pair.parents[0]))} × ${escape(title(pair.parents[1]))}</small></span></button>`).join("")}</div>`
+      <span class="mini-art mint">${byId.has(pair.result) ? imageFor(byId.get(pair.result)) : "Artwork unavailable"}</span><span><strong>${escape(title(pair.result))}</strong><small>${escape(title(pair.parents[0]))} × ${escape(title(pair.parents[1]))}</small></span></button>`).join("")}</div>`
       : '<p>No crosses are recorded for this species.</p>'}
     </section>
     <section class="panel span-two"><div class="panel-title"><div><h2>${escape(garden.species)} color gallery</h2><p>Click a flower for its catalog entry.</p></div></div>
@@ -115,19 +115,14 @@ const cropLayouts = {
   dream: ["Dreamcrown / Radiant", "Set mature Plump and Strange plants diagonally. Put regular seedlings in the two gaps so each seedling shares a side with both parents.",
     [["P","A"],["A","S"]]]
 };
-function cropFact(entry, label) {
-  return entry.extra?.find((detail) => detail.label === label)?.value;
-}
 function cropView() {
-  const allCrops = entries.filter((entry) => entry.kind === "crop" || cropFact(entry, "Grade") === "Radiant Crown")
-    .filter((entry) => cropFact(entry, "Crop"));
-  const names = [...new Set([...allCrops.map((entry) => cropFact(entry, "Crop")), ...gardenData.radiant.map((row) => row.crop)])].sort();
-  const variants = allCrops.filter((entry) => cropFact(entry, "Crop") === garden.crop);
-  const byGrade = (grade) => variants.find((entry) => cropFact(entry, "Grade") === grade)?.id;
-  const companion = allCrops.find((entry) => cropFact(entry, "Crop") === garden.companion && cropFact(entry, "Grade") === "Regular");
+  const names = Object.keys(gardenData.cropGrades).sort();
+  const variants = gardenData.cropGrades[garden.crop];
+  const byGrade = (grade) => variants.find((entry) => entry.grade === grade)?.ref;
+  const companion = gardenData.cropGrades[garden.companion].find((entry) => entry.grade === "Regular");
   const [layout, description, rows] = cropLayouts[garden.cropLayout];
   const legend = { A: { id: byGrade("Regular"), label: garden.crop + (garden.cropLayout === "dream" ? " seedling" : "") } };
-  if (garden.cropLayout === "strange" || garden.cropLayout === "mixed") legend.B = { id: companion?.id, label: garden.companion };
+  if (garden.cropLayout === "strange" || garden.cropLayout === "mixed") legend.B = { id: companion?.ref, label: garden.companion };
   if (garden.cropLayout === "dream") {
     legend.P = { id: byGrade("Plump"), label: "Mature Plump " + garden.crop };
     legend.S = { id: byGrade("Strange"), label: "Mature Strange " + garden.crop };
@@ -143,8 +138,8 @@ function cropView() {
       <p class="garden-note">Unlock the relevant Farming Task in GreenNote, keep the parent plants standing, and water each growth stage. A layout improves the odds of a mutation.</p>
     </section>
     <section class="panel"><div class="panel-title"><div><h2>${escape(garden.crop)} grades</h2><p>Catalog artwork and prices for recorded variants.</p></div></div>
-      <div class="garden-gallery">${["Stunted","Regular","Plump","Strange","Dreamcrown"].map((grade) => byGrade(grade))
-        .filter(Boolean).map((id) => {const e=byId.get(id); return gardenItem(id, undefined, Number.isFinite(e.sellPrice) ? fmt(e.sellPrice) + " Dough base sell price" : "");}).join("") || '<p>Variant entries are still being documented.</p>'}</div>
+      <div class="garden-gallery">${variants.filter((row) => row.grade !== "Radiant Crown").map((row) =>
+        gardenItem(row.ref, undefined, Number.isFinite(row.sell) ? fmt(row.sell) + " Dough base sell price" : "")).join("")}</div>
       <h3 class="garden-subhead">Radiant Crowns</h3>
       <p class="garden-note">After the level 12 Farming Task, try a Dreamcrown bed with nearby plants of the listed color.</p>
       <div class="garden-gallery">${crowns.map((row) => gardenItem(row.id, undefined, row.color ? "Nearby color · " + row.color : "")).join("") || '<p>No Crown variants are recorded for this crop.</p>'}</div>
@@ -195,9 +190,7 @@ function handleGardenButton(button) {
 function shopsView() {
   return `${heading("SHOPPING ACROSS THE STARSEA", "Daily shops", "Find today’s Glenn’s Goods stock on shared planets and visit to buy in-game.")}
   <div class="two-col">
-    <section class="panel live-panel"><p class="eyebrow">COMMUNITY STOCK BOARD</p><h2>Glenn’s Goods today</h2>
-      <p>Choose your server on Gameta. Browse reported items and prices, then copy the Star Code for the planet carrying the item.</p>
-      <a class="button gold" href="https://gameta.gg/petit-planet/glenns-goods/" target="_blank" rel="noopener noreferrer">Browse today’s shop stock</a></section>
+    <div class="span-two">${marketEmbed("glenn")}</div>
     <section class="panel"><div class="panel-title"><div><h2>Visit a listed planet</h2></div></div>
       <ol class="grow-steps"><li>Match your in-game server to the board.</li><li>Copy the listing’s Star Code and enter it in Petit Planet’s visit interface.</li><li>Check Glenn’s shop and its display area. Stock can change or sell out.</li></ol>
       <p class="garden-note">A Star Code is a visiting address. Gameta publishes the stock reported for shared planets.</p>

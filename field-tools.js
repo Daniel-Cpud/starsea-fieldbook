@@ -6,6 +6,38 @@ const stock = { vendor: "", query: "", limit: 18 };
 let giftNeighbor = "";
 let fieldTimer;
 
+function marketEmbed(key) {
+  const official = key === "starmigo";
+  return `<section class="panel market-embed">
+    <div class="panel-title"><div><p class="eyebrow">${official ? "HOYOVERSE · OFFICIAL" : "GAMETA · COMMUNITY"}</p>
+    <h2>${official ? "Starmigo Market" : "Glenn’s Goods today"}</h2><p>${official
+      ? "Compare live crop prices and Star Codes. HoYoverse requires an account."
+      : "Search today’s shared-planet stock, prices, and Star Codes."}</p></div>
+    <button class="button gold" type="button" data-market-embed="${key}" aria-controls="${key}-board" aria-expanded="false">Show board</button></div>
+    <div class="market-frame" id="${key}-board" hidden></div></section>`;
+}
+
+function toggleMarketEmbed(button) {
+  const key = button.dataset.marketEmbed;
+  const wrapper = document.getElementById(`${key}-board`);
+  const official = key === "starmigo";
+  const open = wrapper.hidden;
+  wrapper.hidden = !open;
+  button.setAttribute("aria-expanded", String(open));
+  button.textContent = open ? "Hide board" : "Show board";
+  if (!open) {
+    wrapper.replaceChildren();
+    return;
+  }
+  const frame = document.createElement("iframe");
+  frame.title = official ? "Official Starmigo Market" : "Gameta Glenn’s Goods stock";
+  frame.referrerPolicy = "no-referrer";
+  frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
+  frame.setAttribute("allow", "clipboard-write");
+  frame.src = official ? marketUrl : "https://gameta.gg/petit-planet/glenns-goods/";
+  wrapper.append(frame);
+}
+
 function matchesWords(text, query) {
   return query.toLocaleLowerCase().trim().split(/\s+/).every((word) => text.toLocaleLowerCase().includes(word));
 }
@@ -67,13 +99,13 @@ function atlasContent() {
 
 function isletGlyph(kind) {
   const type = (kind || "").toLowerCase();
-  if (type.includes("ore")) return "💎";
-  if (type.includes("fish")) return "🐟";
-  if (type.includes("insect")) return "🦋";
-  if (type.includes("crop")) return "🌱";
-  if (type.includes("tide") || type.includes("sea") || type.includes("shore")) return "🐚";
-  if (type.includes("specialt")) return "🍄";
-  return "✦";
+  if (type.includes("ore")) return "Ore";
+  if (type.includes("fish")) return "Fish";
+  if (type.includes("insect")) return "Bugs";
+  if (type.includes("crop")) return "Crops";
+  if (type.includes("tide") || type.includes("sea") || type.includes("shore")) return "Shore";
+  if (type.includes("specialt")) return "Forage";
+  return "Visit";
 }
 
 function isletDetails(islet) {
@@ -138,7 +170,7 @@ function shopResults() {
   return `<p class="result-meta" role="status">${fmt(rows.length)} shop ${rows.length === 1 ? "listing" : "listings"}</p>
     <div class="stock-list">${rows.slice(0,stock.limit).map((row) => {
       const entry = byId.get(row.ref);
-      const image = entry ? imageFor(entry) : '<span aria-hidden="true">✦</span>';
+      const image = entry ? imageFor(entry) : '<span class="art-fallback" aria-hidden="true">Stock</span>';
       const label = escape(entry ? nameOf(entry) : row.name);
       const details = [row.level && `Shop level ${row.level}`, row.limit && `Limit ${row.limit}`, row.restocks]
         .filter(Boolean).map(escape).join(" · ");

@@ -3,23 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#201937">
+  <meta name="theme-color" content="#f6ecda">
   <meta name="description" content="A pocket companion for your Petit Planet adventures. Browse, collect, craft and plan.">
   <title>Starsea Fieldbook · Petit Planet Companion</title>
   <link rel="icon" href="icon.png">
-  <link rel="stylesheet" href="style.css?v=atlas-1">
+  <link rel="stylesheet" href="style.css?v=parchment-1">
   <script defer src="catalog.js"></script>
-  <script defer src="garden-data.js"></script>
-  <script defer src="garden.js?v=atlas-1"></script>
+  <script defer src="art-map.js"></script>
+  <script defer src="garden-data.js?v=parchment-1"></script>
+  <script defer src="garden.js?v=parchment-1"></script>
   <script defer src="field-data.js"></script>
-  <script defer src="field-tools.js"></script>
-  <script defer src="app.js?v=atlas-1"></script>
+  <script defer src="field-tools.js?v=parchment-1"></script>
+  <script defer src="app.js?v=parchment-1"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <aside class="rail" aria-label="Fieldbook">
     <a class="brand" href="#home" data-view="home">
-      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span class="brand-mark" aria-hidden="true"><img src="icon.png" alt="" decoding="async"></span>
       <span>Starsea <strong>Fieldbook</strong><small>Petit Planet companion</small></span>
     </a>
     <nav id="nav" aria-label="Main navigation"></nav>
@@ -37,7 +38,7 @@
         <kbd aria-hidden="true">/</kbd>
       </form>
       <label class="locale"><span class="sr-only">Catalog name language</span><select id="locale"></select></label>
-      <button id="motion-toggle" type="button" class="motion-toggle" aria-label="Pause animations" title="Pause animations" aria-pressed="false"><span aria-hidden="true">❚❚</span></button>
+      <button id="motion-toggle" type="button" class="motion-toggle" aria-label="Pause animations" title="Pause animations" aria-pressed="false"><span aria-hidden="true">Pause</span></button>
     </header>
     <main id="main" tabindex="-1"></main>
     <footer><span>Starsea Fieldbook · Unofficial Petit Planet companion</span><span id="snapshot"></span></footer>

@@ -5,21 +5,22 @@ const catalog = window.FIELD_CATALOG || { entries: [] };
 const entries = catalog.entries;
 const byId = new Map(entries.map((entry) => [entry.id, entry]));
 const groups = {
-  critter: ["Creatures", "🐟", "blue"], crop: ["Crops", "🌱", "mint"],
-  forage: ["Forage & materials", "🍄", "peach"], furniture: ["Furniture", "🪑", "lilac"],
-  clothing: ["Clothing", "👒", "rose"], recipe: ["Recipes", "🥣", "butter"],
-  neighbor: ["Neighbors", "💛", "butter"], planetoid: ["Planets", "🪐", "lilac"],
-  item: ["Tools & items", "🧰", "peach"], islet: ["Islets", "🏝️", "mint"],
-  currency: ["Currencies", "🪙", "butter"], shop: ["Shops", "🏪", "rose"],
-  banner: ["Starsea Calls", "🌠", "lilac"], "furniture-set": ["Furniture sets", "🛋️", "lilac"],
-  "outfit-set": ["Outfit sets", "👗", "rose"], guide: ["Guides", "📖", "blue"]
+  critter: ["Creatures", "blue"], crop: ["Crops", "mint"],
+  forage: ["Forage & materials", "peach"], furniture: ["Furniture", "lilac"],
+  clothing: ["Clothing", "rose"], recipe: ["Recipes", "butter"],
+  neighbor: ["Neighbors", "butter"], planetoid: ["Planets", "lilac"],
+  item: ["Tools & items", "peach"], islet: ["Islets", "mint"],
+  currency: ["Currencies", "butter"], shop: ["Shops", "rose"],
+  banner: ["Starsea Calls", "lilac"], "furniture-set": ["Furniture sets", "lilac"],
+  "outfit-set": ["Outfit sets", "rose"], guide: ["Guides", "blue"]
 };
 const counts = new Map();
 for (const entry of entries) counts.set(entry.kind, (counts.get(entry.kind) || 0) + 1);
 const tabs = [
-  ["home", "Overview", "✦"], ["catalog", "Field index", "▦"], ["garden", "Garden lab", "❀"],
-  ["atlas", "Starsea atlas", "✧"],
-  ["planner", "Daily planner", "☑"], ["market", "Greenmarket", "♧"], ["shops", "Daily shops", "✧"]
+  ["home", "Overview", "planetoid.hexia"], ["catalog", "Field index", "critter.41001"],
+  ["garden", "Garden lab", "crop.30220"], ["atlas", "Starsea atlas", "planetoid.tafa"],
+  ["planner", "Daily planner", "recipe.111101"], ["market", "Greenmarket", "forage.30161"],
+  ["shops", "Daily shops", "neighbor.3"]
 ];
 const locales = {
   eng: "English", ita: "Italiano", jpn: "日本語", spa: "Español", fra: "Français", deu: "Deutsch",
@@ -63,7 +64,6 @@ function sparkle(anchor, tint) {
     const star = document.createElement("span");
     const angle = index * Math.PI * 2 / 7;
     const distance = 32 + (index % 3) * 11;
-    star.textContent = index % 2 ? "✦" : "✧";
     burst.append(star);
     star.animate([
       { opacity: 0, transform: "scale(.3)" },
@@ -100,7 +100,7 @@ const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
 const fmt = (value) => new Intl.NumberFormat().format(value);
 const human = (value) => String(value ?? "").replace(/([a-z])([A-Z])/g, "$1 $2")
   .replace(/[-_]/g, " ").replace(/^./, (letter) => letter.toUpperCase());
-const group = (kind) => groups[kind] || [human(kind), "✦", "lilac"];
+const group = (kind) => groups[kind] || [human(kind), "lilac"];
 const nameOf = (entry) => entry?.name?.[state.locale] || entry?.name?.eng
   || Object.values(entry?.name || {}).find(Boolean) || human(entry?.slug);
 const allNames = new Map(entries.map((entry) => [entry.id,
@@ -110,18 +110,34 @@ const allNames = new Map(entries.map((entry) => [entry.id,
     ...(entry.locations || []).map((ref) => byId.get(ref.id)?.name?.eng)].join(" ").toLowerCase()
 ]));
 const monthName = (month) => new Intl.DateTimeFormat("en", { month: "long" }).format(new Date(2026, month));
-const marketLink = (label) => `<a class="button gold" href="${marketUrl}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 
-function imageFor(entry, eager = false) {
+function gamePng(entry) {
   const relative = entry.pieces?.find((item) => byId.get(item.id)?.icon) || entry.keeper || entry.featured?.[0];
   const icon = entry.icon || byId.get(relative?.id)?.icon;
-  const fallback = `<span class="art-fallback" aria-hidden="true">${group(entry.kind)[1]}</span>`;
-  if (typeof icon !== "string" || !/^https:\/\/cdn\.miracleparade\.com\//.test(icon)) return fallback;
-  return `${fallback}<img src="${escape(icon)}" alt="" ${eager ? "" : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">`;
+  if (typeof icon !== "string") return "";
+  const thumbnail = window.FIELD_ART?.[icon];
+  if (thumbnail) return thumbnail;
+  if (/^https:\/\/cdn\.miracleparade\.com\/icons\/[^/]+\.webp$/.test(icon)) {
+    return icon.replace("/icons/", "/icons/full/").replace(/\.webp$/, ".png");
+  }
+  return /^https:\/\/cdn\.miracleparade\.com\/icons\/[^?#]+\.png$/.test(icon) ? icon : "";
+}
+
+function pngMarkup(id) {
+  const entry = byId.get(id);
+  const png = entry && gamePng(entry);
+  return png ? `<img src="${escape(png)}" alt="" decoding="async" referrerpolicy="no-referrer">` : "";
+}
+
+function imageFor(entry, eager = false, fallbackLabel = "Artwork unavailable") {
+  const png = gamePng(entry);
+  const fallback = `<span class="art-fallback" aria-hidden="true">${escape(fallbackLabel)}</span>`;
+  if (!png) return fallback;
+  return `${fallback}<img src="${escape(png)}" alt="" ${eager ? "" : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">`;
 }
 
 function card(entry, eager = false) {
-  const [label, , tint] = group(entry.kind);
+  const [label, tint] = group(entry.kind);
   const category = entry.subCategory || entry.category || label;
   const price = entry.sellPrice ?? entry.buyPrice;
   return `<article class="card">
@@ -129,7 +145,7 @@ function card(entry, eager = false) {
       <span class="card-art ${tint}">${imageFor(entry, eager)}</span>
       <span class="card-text"><span class="card-kind">${escape(human(category))}</span>
       <strong>${escape(nameOf(entry))}</strong>
-      <span class="card-meta">${Number.isFinite(price) ? `◉ ${fmt(price)} Dough` : escape(label)}</span></span>
+      <span class="card-meta">${Number.isFinite(price) ? `${fmt(price)} Dough` : escape(label)}</span></span>
     </button>
   </article>`;
 }
@@ -161,7 +177,7 @@ function renderNav() {
   $("#view-title").textContent = tabs.find(([key]) => key === state.view)[1];
 }
 function navLink([key, label, icon]) {
-  return `<a href="#${key}" data-view="${key}" ${key === state.view ? 'aria-current="page"' : ""}><span aria-hidden="true">${icon}</span>${label}</a>`;
+  return `<a href="#${key}" data-view="${key}" ${key === state.view ? 'aria-current="page"' : ""}><span class="nav-art" aria-hidden="true">${pngMarkup(icon)}</span>${label}</a>`;
 }
 function heading(eyebrow, title, copy, action = "") {
   return `<div class="section-head"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p>${copy}</p></div>${action}</div>`;
@@ -174,16 +190,15 @@ function home() {
     <div class="stardust" aria-hidden="true">${[
       [49, 18], [63, 12], [89, 39], [52, 73], [94, 72], [75, 87], [42, 43], [84, 15], [60, 90]
     ].map(([x, y], index) => `<i style="--x:${x}%;--y:${y}%;--phase:${index * -.59}s;--size:${index % 3 + .5}"></i>`).join("")}</div>
-    <div class="hero-copy"><p class="hero-kicker"><span>✦</span> THE PLANET TENDER’S COMPANION</p>
+    <div class="hero-copy"><p class="hero-kicker">THE PLANET TENDER’S COMPANION</p>
     <h1>Starsea<br><em>Fieldbook</em></h1>
     <p>A little guide to a very big Starsea. Discover, collect, and make yourself at home.</p>
     <button class="button gold" data-view="catalog">Explore the field index</button></div>
-    <div class="hero-caption"><span>✦</span> THE STARSEA AWAITS</div>
   </section>
   <div class="quick-grid">
-    ${quick("atlas", "✧", "Starsea atlas", "Find islets, creatures, and materials", "lilac")}
-    ${quick("garden", "❀", "Garden lab", "Plan flower crosses and crop layouts", "mint")}
-    ${quick("shops", "✧", "Daily shops", "Browse stock on visiting planets", "butter")}
+    ${quick("atlas", "planetoid.tafa", "Starsea atlas", "Find islets, creatures, and materials", "lilac")}
+    ${quick("garden", "crop.30220", "Garden lab", "Plan flower crosses and crop layouts", "mint")}
+    ${quick("shops", "neighbor.3", "Daily shops", "Browse stock on visiting planets", "butter")}
   </div>
   <section class="featured">
     <div class="section-head"><div><p class="eyebrow">FROM THE FIELD INDEX</p><h2>First discoveries</h2></div>
@@ -192,7 +207,7 @@ function home() {
   </section>`;
 }
 function quick(view, icon, title, subtitle, tint) {
-  return `<button data-view="${view}" class="quick"><span class="quick-icon ${tint}" aria-hidden="true">${icon}</span>
+  return `<button data-view="${view}" class="quick"><span class="quick-icon ${tint}" aria-hidden="true">${pngMarkup(icon)}</span>
     <span><strong>${title}</strong><small>${subtitle}</small></span></button>`;
 }
 
@@ -206,7 +221,7 @@ function catalogView() {
     <div class="filters">
       <div class="chips" aria-label="Entry categories">
         <button data-kind="" aria-pressed="${!state.kind}">All <span>${fmt(scope.length)}</span></button>
-        ${availableKinds.map((kind) => `<button data-kind="${escape(kind)}" aria-pressed="${kind === state.kind}">${group(kind)[1]} ${escape(group(kind)[0])}</button>`).join("")}
+        ${availableKinds.map((kind) => `<button data-kind="${escape(kind)}" aria-pressed="${kind === state.kind}">${escape(group(kind)[0])}</button>`).join("")}
       </div>
       <div class="filters-row">
         <label class="inline-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Filter entries</span>
@@ -238,7 +253,7 @@ function renderResults(animate = false) {
     ${pages > 1 ? `<div class="pagination"><button class="button outline" data-page="${state.page - 1}" ${state.page === 1 ? "disabled" : ""}>Previous</button>
     <span>Page ${state.page} of ${pages}</span>
     <button class="button outline" data-page="${state.page + 1}" ${state.page === pages ? "disabled" : ""}>Next</button></div>` : ""}`
-    : `<div class="empty"><span aria-hidden="true">✦</span><h2>No discoveries found</h2>
+    : `<div class="empty"><h2>No discoveries found</h2>
       <p>Try a different search or category.</p>
       <button class="button outline" data-view="catalog">Browse all entries</button></div>`;
   if (animate) reveal($("#results").querySelectorAll(".card, .empty"), { duration: 305, gap: 23, distance: 9 });
@@ -279,11 +294,11 @@ function planner() {
 }
 
 function market() {
-  const crops = entries.filter((entry) => entry.kind === "crop").sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const crops = Object.values(gardenData.cropGrades).flat().map((row) => byId.get(row.ref))
+    .filter(Boolean).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   return `${heading("CROP SALES", "Greenmarket", "Check live listings, then compare what your harvest could earn.")}
-    <div class="two-col market-grid">
-      <section class="panel live-panel"><p class="eyebrow">OFFICIAL LIVE LISTINGS</p><h2>Starmigo Market</h2>
-      <p>Check your planet’s prices and trends, compare other players’ offers, and copy a Star Code to visit in-game. Sign in with HoYoverse on their site.</p>${marketLink("Open Starmigo Market")}</section>
+    ${marketEmbed("starmigo")}
+    <div class="market-grid">
       <section class="panel"><div class="panel-title"><div><h2>Harvest calculator</h2><p>Enter the current offers you want to compare.</p></div></div>
         <form id="market-form">
         <label>Crop<select id="market-crop"><option value="">Choose a crop</option>${crops.map((entry) => `<option value="${escape(entry.id)}"${state.market.crop === entry.id ? " selected" : ""}>${escape(nameOf(entry))}</option>`).join("")}</select></label>
@@ -341,7 +356,7 @@ function showEntry(id) {
   const dialog = $("#entry-dialog");
   if (!dialog.open) entryOpener = document.activeElement;
   activeEntry = id;
-  const [label, , tint] = group(entry.kind);
+  const [label, tint] = group(entry.kind);
   const ignored = new Set(["id", "slug", "kind", "catalogNo", "name", "description", "icon", "notes", "extra", "materials"]);
   const fields = Object.entries(entry).filter(([key]) => !ignored.has(key)).map(([key, value]) => {
     const rendered = valueHtml(value);
@@ -404,7 +419,7 @@ function updateMotion() {
   toggle.setAttribute("aria-label", label);
   toggle.setAttribute("aria-pressed", String(state.motionPaused));
   toggle.title = label;
-  toggle.firstElementChild.textContent = state.motionPaused ? "▶" : "❚❚";
+  toggle.firstElementChild.textContent = state.motionPaused ? "Play" : "Pause";
   document.documentElement.classList.toggle("motion-paused", !motionAllowed());
   if (!motionAllowed()) {
     for (const animation of document.getAnimations()) {
@@ -440,6 +455,7 @@ document.addEventListener("click", (event) => {
     $("#results .card-open")?.focus({ preventScroll: true });
   }
   if (data.open) showEntry(data.open);
+  if (data.marketEmbed) toggleMarketEmbed(button);
   if (state.view === "garden") handleGardenButton(button);
   if (state.view === "atlas" || state.view === "shops") handleFieldClick(button);
   if (data.removeRecipe) {
