@@ -55,7 +55,6 @@ function marketBoardView(key) {
       <p>Search the board for <strong>${escape(itemName)}</strong></p><button class="button outline" data-copy-market="${escape(itemName)}">Copy item name</button></div>` : ""}
     </div><div class="market-board-tools">
       <a href="${board.url}" target="_blank" rel="noopener noreferrer">Live board by Gameta</a>
-      <button class="button outline" type="button" data-market-header aria-controls="gameta-board" aria-pressed="false">Show site header</button>
     </div></header>
     <div class="market-frame" id="gameta-board">
       <div class="market-window">
@@ -66,9 +65,41 @@ function marketBoardView(key) {
     </div>`;
 }
 
-function toggleMarketHeader(button) {
-  const full = $("#gameta-board").classList.toggle("show-market-header");
-  button.setAttribute("aria-pressed", String(full));
+// Keep the foreign document at a measured layout width so its intro wraps
+// predictably. All measurements are constants. The app only moves the frame.
+const marketLayouts = [
+  { width:319, market:491, shops:491, trading:439 },
+  { width:359, market:491, shops:465, trading:413 },
+  { width:439, market:413, shops:413, trading:381 },
+  { width:514, market:413, shops:388, trading:381 },
+  { width:579, market:381, shops:381, trading:381 },
+  { width:699, market:441, shops:441, trading:415 },
+  { width:901, market:469, shops:469, trading:469 },
+  { width:1095, market:421, shops:421, trading:421 },
+  { width:1445, market:421, shops:421, trading:396 }
+];
+let marketResize;
+
+function fitMarketBoard(key) {
+  marketResize?.disconnect();
+  const windowBox = $(".market-window");
+  if (!marketBoards[key] || !windowBox) return;
+  const frame = windowBox.querySelector("iframe");
+  function resize() {
+    const { width, height } = windowBox.getBoundingClientRect();
+    if (!width || !height) return;
+    const layout = marketLayouts.reduce((best, candidate) =>
+      Math.abs(candidate.width - width) < Math.abs(best.width - width) ? candidate : best);
+    const scale = width / layout.width;
+    const crop = layout[key] - 7;
+    frame.style.width = `${layout.width}px`;
+    frame.style.height = `${Math.ceil(height / scale + crop)}px`;
+    frame.style.top = `${-crop * scale}px`;
+    frame.style.scale = String(scale);
+  }
+  resize();
+  marketResize = new ResizeObserver(resize);
+  marketResize.observe(windowBox);
 }
 
 async function copyMarketItem(name) {
@@ -79,7 +110,6 @@ async function copyMarketItem(name) {
     notify("Select the item name above the board to copy it.");
   }
 }
-let giftNeighbor = "";
 let fieldTimer;
 
 function matchesWords(text, query) {
@@ -255,24 +285,15 @@ function isletDetails(islet) {
   </section>`;
 }
 
-function giftFinder() {
-  const neighbors = entries.filter((entry) => entry.kind === "neighbor").sort((a,b) => nameOf(a).localeCompare(nameOf(b)));
-  const neighbor = byId.get(giftNeighbor) || neighbors.find((item) => item.lovedGifts?.length) || neighbors[0];
-  if (!neighbor) return "";
-  giftNeighbor = neighbor.id;
-  const birthday = neighbor.birthday;
-  const gifts = [["Loved gifts","lovedGifts"],["Liked gifts","likedGifts"],["Disliked gifts","dislikedGifts"]]
+function neighborGiftDetails(neighbor) {
+  const groups = [["Loved gifts","lovedGifts"],["Liked gifts","likedGifts"],["Disliked gifts","dislikedGifts"]]
     .filter(([,key]) => neighbor[key]?.length);
-  return `<section class="panel span-two" id="gift-finder">
-    <div class="panel-title"><div><h2>Neighbor gifts</h2><p>Find a gift before your next visit.</p></div>
-    <label class="select"><span class="sr-only">Choose a neighbor</span><select id="gift-neighbor">
-      ${gardenOptions(neighbors.map((item) => [item.id,nameOf(item)]), giftNeighbor)}</select></label></div>
-    <div class="gift-display"><div class="gift-profile">${gardenItem(neighbor.id, undefined, birthday ? `Birthday · ${monthName(birthday.month - 1)} ${birthday.day}` : "")}</div>
-    <div>${gifts.length ? gifts.map(([label,key]) => `<h3>${label}</h3><div class="garden-gallery">${neighbor[key].map((ref) => {
+  return `<section class="entry-reference gift-details" aria-label="Gift preferences">
+    ${groups.length ? groups.map(([label, key]) => `<h3>${label}</h3><div class="garden-gallery">${neighbor[key].map((ref) => {
       const entry = byId.get(ref.id);
       const output = byId.get(entry?.output?.id);
       return gardenItem(ref.id, output ? nameOf(output) : undefined, output ? "Open recipe" : "");
-    }).join("")}</div>`).join("") : "<p>No gift preferences are recorded for this neighbor.</p>"}</div></div>
+    }).join("")}</div>`).join("") : "<h3>Gift preferences</h3><p>No gift preferences are recorded for this neighbor.</p>"}
   </section>`;
 }
 
@@ -344,12 +365,6 @@ function handleFieldChange(input) {
   if (input.id === "atlas-type") {
     voyage.type = input.value;
     updateAtlasBody();
-  }
-  if (input.id === "gift-neighbor") {
-    giftNeighbor = input.value;
-    $("#gift-finder").outerHTML = giftFinder();
-    $("#gift-neighbor").focus({ preventScroll:true });
-    reveal(document.querySelectorAll(".gift-display .garden-item"),{ gap:18,distance:7 });
   }
 
 }

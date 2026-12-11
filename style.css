@@ -353,15 +353,12 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .shop-board-heading p{color:var(--muted);font-size:.9rem;margin-top:3px}
 .market-board-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .market-board-tools a{color:var(--muted);font-size:.78rem;text-decoration:underline;text-underline-offset:2px}
-.market-board-tools .button{min-height:30px;padding:4px 8px;font-size:.76rem}
-.market-frame{container:market-frame / inline-size;border:1px solid var(--line);border-radius:11px;background:#fff}
-.market-window{--market-header:60px;height:max(572px,calc(100dvh - 158px));overflow:hidden;border-radius:inherit}
-.market-frame .market-window{border-radius:10px}
-.market-window iframe{display:block;width:100%;height:calc(100% + var(--market-header));margin-top:calc(-1 * var(--market-header));border:0}
-@container market-frame (width > 620px){
-  .market-window{--market-header:72px}
-}
-.show-market-header .market-window{--market-header:0px}
+.market-frame{border:1px solid var(--line);border-radius:11px;background:#fff;max-width:1452px}
+.market-window{position:relative;height:max(572px,calc(100dvh - 158px));overflow:hidden;border-radius:10px}
+.market-window iframe{display:block;position:absolute;inset:auto auto auto 0;width:100%;height:100%;border:0;transform-origin:top left}
+.gift-details{margin-top:14px}
+.gift-details .garden-gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,108px),1fr))}
+.neighbor-cards .card-art{height:clamp(110px,13vw,164px)}
 @media (max-width:760px){
   .rail{border-right:0;border-bottom:1px solid var(--line)}
   .nav-art{height:16px}

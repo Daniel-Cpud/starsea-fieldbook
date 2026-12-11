@@ -261,7 +261,17 @@ function renderResults(animate = false) {
 }
 
 function neighborGiftsView() {
-  return `${heading("NEIGHBORS", "Neighbor gifts", "Find illustrated gift preferences and birthdays.")}<div class="gifts-page">${giftFinder()}</div>`;
+  const neighbors = entries.filter((entry) => entry.kind === "neighbor")
+    .sort((a,b) => nameOf(a).localeCompare(nameOf(b)));
+  return `${heading("NEIGHBORS", "Neighbor gifts", "Open a neighbor’s card to see their gifts and details.")}
+    <div class="cards neighbor-cards">${neighbors.map((entry) => `<article class="card">
+      <button class="card-open" data-open="${escape(entry.id)}">
+        <span class="card-art butter">${imageFor(entry)}</span>
+        <span class="card-text"><strong>${escape(nameOf(entry))}</strong>
+        <small class="card-meta">${entry.birthday
+          ? `Birthday · ${monthName(entry.birthday.month - 1)} ${entry.birthday.day}`
+          : "Birthday unrecorded"}</small></span>
+      </button></article>`).join("")}</div>`;
 }
 
 function craftingList() {
@@ -318,7 +328,7 @@ function showEntry(id) {
   if (!dialog.open) entryOpener = document.activeElement;
   activeEntry = id;
   const [label, tint] = group(entry.kind);
-  const ignored = new Set(["id", "slug", "kind", "catalogNo", "name", "description", "icon", "notes", "extra", "materials"]);
+  const ignored = new Set(["id", "slug", "kind", "catalogNo", "name", "description", "icon", "notes", "extra", "materials", "lovedGifts", "likedGifts", "dislikedGifts"]);
   const fields = Object.entries(entry).filter(([key]) => !ignored.has(key)).map(([key, value]) => {
     const rendered = valueHtml(value);
     return rendered ? `<div><dt>${escape(human(key))}</dt><dd>${rendered}</dd></div>` : "";
@@ -332,6 +342,7 @@ function showEntry(id) {
       <ul>${entry.materials.map((material) => `<li>${materialHtml(material)} <strong>× ${escape(material.qty ?? 1)}</strong></li>`).join("")}</ul>
       <form id="add-recipe"><input type="hidden" name="entry" value="${escape(id)}"><label>Batches <input type="number" name="batches" min="1" max="999" value="1" required></label>
       <button class="button primary">Add to crafting list</button></form></section>` : ""}
+    ${entry.kind === "neighbor" ? neighborGiftDetails(entry) : ""}
     ${marketShortcut(entry)}
     ${entryReferences(entry)}
     ${fields || extras ? `<dl class="facts">${fields}${extras}</dl>` : ""}
@@ -355,12 +366,13 @@ function render(animate = false) {
   if (state.view === "garden") main.innerHTML = gardenView();
   if (state.view === "atlas") main.innerHTML = atlasView();
   if (marketBoards[state.view]) main.innerHTML = marketBoardView(state.view);
+  fitMarketBoard(state.view);
   $(".crafting-list")?.addEventListener("toggle", (event) => {
     state.craftOpen = event.target.open;
   });
   if (animate) {
     reveal(main.querySelectorAll(
-      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .featured > .section-head, .featured .card, :scope > .two-col > .panel, .atlas-shell"
+      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .featured > .section-head, .featured .card, .neighbor-cards .card, :scope > .two-col > .panel, .atlas-shell"
     ));
   }
 }
@@ -426,7 +438,6 @@ document.addEventListener("click", (event) => {
   if (data.open) showEntry(data.open);
   if (state.view === "garden") handleGardenButton(button);
   if (state.view === "atlas") handleFieldClick(button);
-  if ("marketHeader" in data) toggleMarketHeader(button);
   if (data.copyMarket) copyMarketItem(data.copyMarket);
   if (data.removeRecipe) {
     delete state.basket[data.removeRecipe];
