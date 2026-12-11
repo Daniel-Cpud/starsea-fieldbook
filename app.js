@@ -17,7 +17,8 @@ const groups = {
 const tabs = [
   ["home", "Overview", "planetoid.hexia"], ["catalog", "Omnidex", "critter.41001"],
   ["garden", "Garden lab", "crop.30220"], ["atlas", "Starsea atlas", "planetoid.tafa"],
-  ["gifts", "Neighbor gifts", "neighbor.12"], ["kitchen", "Kitchen Menu", "recipe.2010024"],
+  ["gifts", "Neighbor gifts", "neighbor.12"], ["craft", "Crafting Guide", "recipe.111101"],
+  ["kitchen", "Kitchen Menu", "recipe.2010024"],
   ["market", "Greenmarket prices", "currency.200002"],
   ["shops", "Glenn’s Goods Today", "neighbor.3"], ["trading", "Trading", "forage.30161"]
 ];
@@ -168,8 +169,8 @@ function navigate(view, { kind = "fish", query = "", scroll = true, marketItem =
 function renderNav() {
   const nav = $("#nav");
   if (!nav.children.length) {
-    nav.innerHTML = `<p>EXPLORE</p>` + tabs.slice(0, 6).map(navLink).join("")
-      + `<p>MARKET BOARDS</p>` + tabs.slice(6).map(navLink).join("");
+    nav.innerHTML = `<p>EXPLORE</p>` + tabs.slice(0, 7).map(navLink).join("")
+      + `<p>MARKET BOARDS</p>` + tabs.slice(7).map(navLink).join("");
   }
   for (const link of nav.querySelectorAll("a")) {
     if (link.dataset.view === state.view) link.setAttribute("aria-current", "page");
@@ -239,7 +240,6 @@ function catalogView() {
       </div>
       ${isCreature ? dexCatchControls(scope) : ""}
     </div>
-    ${state.kind === "recipe" ? craftingList() : ""}
     <div id="results"></div>`;
 }
 function renderResults(animate = false) {
@@ -269,25 +269,6 @@ function neighborGiftsView() {
           ? `Birthday · ${monthName(entry.birthday.month - 1)} ${entry.birthday.day}`
           : "Birthday unrecorded"}</small></span>
       </button></article>`).join("")}</div>`;
-}
-
-function craftingList() {
-  const recipes = Object.entries(state.basket).filter(([id]) => byId.get(id)?.materials?.length);
-  const ingredients = new Map();
-  for (const [id, batches] of recipes) {
-    for (const material of byId.get(id).materials) {
-      const key = material.item?.id || material.group?.key || material.key || JSON.stringify(material.item || material.group || material);
-      const old = ingredients.get(key);
-      ingredients.set(key, { material, qty: (old?.qty || 0) + (material.qty || 1) * batches });
-    }
-  }
-  return `<details class="panel crafting-list" ${state.craftOpen ? "open" : ""}>
-      <summary>Crafting list${recipes.length ? ` · ${recipes.length} recipes` : ""}</summary>
-      <div class="crafting-list-body">
-      ${recipes.length ? `<div class="two-col craft-grid"><div><h3>Recipes</h3>${recipes.map(([id, n]) => `<div class="craft-line"><button class="text-btn" data-open="${escape(id)}">${escape(nameOf(byId.get(id)))}</button><span>× ${n}</span><button class="text-btn" data-remove-recipe="${escape(id)}" aria-label="Remove ${escape(nameOf(byId.get(id)))}">×</button></div>`).join("")}</div>
-      <div><h3>Materials</h3>${[...ingredients.values()].map(({ material, qty }) => `<div class="craft-line"><span>${materialHtml(material)}</span><strong>× ${fmt(qty)}</strong></div>`).join("")}</div></div>` : "<p class='muted'>Open a recipe and add it to your crafting list.</p>"}
-      </div>
-    </details>`;
 }
 
 function refHtml(ref) {
@@ -353,7 +334,7 @@ function showEntry(id) {
 function render(animate = false) {
   clearTimeout(searchTimer);
   renderNav();
-  $("#global-query").value = state.view === "catalog" ? state.query : "";
+  $("#global-query").value = state.view === "catalog" ? state.query : state.view === "craft" ? craft.query : state.view === "kitchen" ? kitchen.query : "";
   const main = $("#main");
   main.dataset.view = state.view;
   if (state.view === "home") main.innerHTML = home();
@@ -362,14 +343,12 @@ function render(animate = false) {
     renderResults(animate);
   }
   if (state.view === "gifts") main.innerHTML = neighborGiftsView();
+  if (state.view === "craft") main.innerHTML = craftView();
   if (state.view === "kitchen") main.innerHTML = kitchenView();
   if (state.view === "garden") main.innerHTML = gardenView();
   if (state.view === "atlas") main.innerHTML = atlasView();
   if (marketBoards[state.view]) main.innerHTML = marketBoardView(state.view);
   fitMarketBoard(state.view === "home" ? currentMarketSlide() : state.view);
-  $(".crafting-list")?.addEventListener("toggle", (event) => {
-    state.craftOpen = event.target.open;
-  });
   if (animate) {
     reveal(main.querySelectorAll(
       ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .live-carousel > .section-head, .neighbor-cards .card, :scope > .two-col > .panel, .atlas-shell"
@@ -409,6 +388,10 @@ $("#motion-toggle").addEventListener("click", () => {
 reduceMotion.addEventListener("change", updateMotion);
 updateMotion();
 
+document.addEventListener("toggle", (event) => {
+  if (event.target.matches(".crafting-list") && event.target.isConnected) state.craftOpen = event.target.open;
+}, true);
+
 document.addEventListener("click", (event) => {
   const button = event.target.closest("button, a[data-view]");
   if (!button) return;
@@ -442,10 +425,15 @@ document.addEventListener("click", (event) => {
   if (state.view === "atlas") handleFieldClick(button);
   if ("marketSlide" in data && state.view === "home") moveMarketSlide(Number(data.marketSlide));
   if (data.copyMarket) copyMarketItem(data.copyMarket);
+  if (data.craftAdd) {
+    addCraftRecipe(data.craftAdd, 1);
+    sparkle(button, "#bd8550");
+  }
   if (data.removeRecipe) {
     delete state.basket[data.removeRecipe];
     persist();
-    render();
+    updateCraftingList();
+    $(".crafting-list summary")?.focus();
     notify("Recipe removed");
   }
   if (button.classList.contains("close")) $("#entry-dialog").close();
@@ -465,24 +453,37 @@ document.addEventListener("submit", (event) => {
   if (event.target.id === "global-search") {
     event.preventDefault();
     const query = $("#global-query").value.trim();
-    const matching = entries.filter((entry) => matchesWords(allNames.get(entry.id),query));
+    const matching = query ? entries.filter((entry) => matchesWords(allNames.get(entry.id), query)) : [];
+    const dexMatches = matching.filter((entry) => dexShelf(entry));
+    if (state.view === "craft" || (!dexMatches.length && matching.some((entry) => entry.materials?.length))) {
+      craft.query = query;
+      craft.category = "";
+      navigate("craft");
+      return;
+    }
+    if (state.view === "kitchen" || (!dexMatches.length && query
+        && kitchenDishes.some((dish) => matchesWords(dishName(dish) + " " + dish.name, query)))) {
+      kitchen.query = query;
+      kitchen.type = "";
+      kitchen.tab = "menu";
+      navigate("kitchen");
+      return;
+    }
     const currentShelf = state.view === "catalog" ? state.kind : "fish";
-    const kind = !query || matching.some((entry) => dexShelf(entry) === currentShelf)
-      ? currentShelf : matching.length ? dexShelf(matching[0]) : currentShelf;
+    const kind = dexMatches.some((entry) => dexShelf(entry) === currentShelf)
+      ? currentShelf : dexMatches.length ? dexShelf(dexMatches[0]) : currentShelf;
     navigate("catalog", { kind, query });
   }
   if (event.target.id === "add-recipe") {
     event.preventDefault();
     const { entry, batches } = Object.fromEntries(new FormData(event.target));
-    state.basket[entry] = (state.basket[entry] || 0) + Number(batches);
-    persist();
-    if (state.view === "catalog" && state.kind === "recipe") { state.craftOpen = true; render(); }
-    sparkle(event.submitter, "#8c5cc9");
-    notify("Added to your crafting list");
+    addCraftRecipe(entry, Number(batches));
+    sparkle(event.submitter, "#bd8550");
   }
 });
 document.addEventListener("input", (event) => {
   handleFieldInput(event.target);
+  if (state.view === "craft") handleCraftInput(event.target);
   if (state.view === "kitchen") handleKitchenInput(event.target);
   if (event.target.id === "catalog-query") {
     state.query = event.target.value;
@@ -494,6 +495,7 @@ document.addEventListener("input", (event) => {
 document.addEventListener("change", (event) => {
   const input = event.target;
   if (state.view === "garden") handleGardenSelect(input);
+  if (state.view === "craft") handleCraftChange(input);
   if (state.view === "kitchen") handleKitchenChange(input);
   handleFieldChange(input);
   if (state.view === "catalog") dexFilterChanged(input);

@@ -4,7 +4,7 @@ const shelves = [
   ["fish", "Fish", "critter.41001"], ["bug", "Bugs", "critter.44052"],
   ["shore", "Shore creatures", "critter.43001"], ["crop", "Crops", "crop.30220"],
   ["flowers", "Flowers", "forage.50195"], ["forage", "Materials & forage", "forage.30161"],
-  ["recipe", "Recipes", "recipe.111101"], ["furniture", "Furniture", "furniture.1101"],
+  ["furniture", "Furniture", "furniture.1101"],
   ["clothing", "Clothing", "clothing.60204"], ["neighbor", "Neighbors", "neighbor.3"],
   ["other", "Other finds", "planetoid.hexia"]
 ];
@@ -26,10 +26,11 @@ function dexHabitat(entry) {
 }
 
 function dexShelf(entry) {
+  if (entry.kind === "recipe") return null;
   if (entry.kind === "critter") return entry.category === "critter" ? "shore" : entry.category;
   if (entry.kind === "crop" || (entry.kind === "forage" && dexFact(entry, "Crop"))) return "crop";
   if (entry.kind === "forage" && dexFact(entry, "Type") === "Flower") return "flowers";
-  return ["forage", "recipe", "furniture", "clothing", "neighbor"].includes(entry.kind) ? entry.kind : "other";
+  return ["forage", "furniture", "clothing", "neighbor"].includes(entry.kind) ? entry.kind : "other";
 }
 
 function dexScope() {

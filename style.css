@@ -496,3 +496,32 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
   .ingredient-add{grid-template-columns:minmax(0,1fr) 72px}
   .ingredient-add .button{grid-column:1/-1;justify-self:start}
 }
+
+.craft-filters .filters-row{margin-top:0}
+.craft-recipes{display:grid;gap:12px}
+.craft-recipe{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:clamp(12px,2.4vw,25px);padding:clamp(12px,2vw,20px);background:#fffcf6;content-visibility:auto;contain-intrinsic-size:auto 226px}
+.craft-output{display:grid;grid-template-columns:clamp(64px,9vw,100px) minmax(0,1fr);align-content:start;align-items:start;gap:12px}
+.craft-output-art{position:relative;display:grid;place-items:center;aspect-ratio:1;border:1px solid #e8d1b3;border-radius:14px;overflow:hidden}
+.craft-output-art img{position:absolute;width:85%;height:85%;object-fit:contain;filter:drop-shadow(0 5px 5px #6b43263d);transition:transform .23s}
+.craft-output-art:hover img{transform:translateY(-3px)}
+.craft-output h2{font-size:clamp(1.15rem,2vw,1.5rem);line-height:1.13;margin:2px 0 7px;overflow-wrap:anywhere}
+.craft-output h2 button{text-align:left;color:inherit}
+.craft-output-prices{display:flex;flex-wrap:wrap;gap:5px 11px;font-size:.86rem}
+.craft-output-prices>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.craft-output-prices small,.craft-source{color:var(--muted)}
+.craft-inspo{margin-top:8px;color:#865530;font-size:.82rem;text-decoration:underline;text-underline-offset:2px}
+.craft-source{font-size:.77rem;line-height:1.3}
+.craft-requirements{min-width:0}
+.craft-recipe .craft-requirements{padding:10px 12px;border:1px solid #efdfc6;background:#fbf2e3;border-radius:12px}
+.craft-requirements h3{margin:0 0 3px;font-size:1.02rem}
+.craft-requirements ul{list-style:none;padding:0;margin:0}
+.craft-material-row{display:grid;grid-template-columns:35px minmax(0,1fr) max-content;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #ecddc8}
+.craft-material-row button{text-align:left;overflow-wrap:anywhere}
+.craft-material-row small{display:flex;align-items:center;gap:3px;color:var(--muted);font-size:.78rem}
+.craft-material-row b{color:#694729}
+.craft-row-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:7px;margin-top:8px;color:var(--muted);font-size:.81rem}
+.craft-row-footer>span{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.craft-row-footer .button{min-height:36px;padding:5px 11px}
+@media(max-width:680px){
+  .craft-recipe{grid-template-columns:minmax(0,1fr);contain-intrinsic-size:auto 302px}
+}
