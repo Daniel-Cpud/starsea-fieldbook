@@ -21,10 +21,15 @@ def read_json(url):
         return json.load(response)
 
 
-def market_item_names():
+def market_item_catalog():
     catalog = read_json(f"{SITE}/data/planets/en.json")
-    return {item: data[0] for item, data in catalog["items"].items()
-            if isinstance(data, list) and data and isinstance(data[0], str) and data[0]}
+    items = {item: data for item, data in catalog["items"].items()
+             if isinstance(data, list) and len(data) >= 3 and isinstance(data[0], str) and data[0]}
+    kinds = catalog["kinds"]
+    return {
+        "itemNames": {item: data[0] for item, data in items.items()},
+        "itemCategories": {item: [data[1], kinds.get(data[2], [""])[0]] for item, data in items.items()},
+    }
 
 
 def load_board(kind, server, item=None):
@@ -122,7 +127,7 @@ def main():
     kinds = ("planets/glenn", "planets/market", "trading/offers", "trading/requests")
     snapshot = {"updated": date.isoformat(timespec="seconds"), "glenn": {}, "market": {}, "trade": {}}
     with ThreadPoolExecutor(max_workers=3) as pool:
-        names_job = pool.submit(market_item_names)
+        catalog_job = pool.submit(market_item_catalog)
         jobs = {(kind, server): pool.submit(load_board, kind, server)
                 for kind in kinds for server in SERVERS}
         details = []
@@ -153,12 +158,12 @@ def main():
             if rows is not None:
                 target[item] = rows
         try:
-            snapshot["itemNames"] = names_job.result()
+            snapshot.update(catalog_job.result())
         except (URLError, TimeoutError, ValueError, KeyError) as error:
-            if not previous.get("itemNames"):
+            if not previous.get("itemNames") or not previous.get("itemCategories"):
                 raise
-            print(f"Using previous item names: {error}")
-            snapshot["itemNames"] = previous["itemNames"]
+            print(f"Using previous item catalog: {error}")
+            snapshot.update({key:previous[key] for key in ("itemNames", "itemCategories")})
     output.write_text(json.dumps(snapshot, ensure_ascii=True, separators=(",", ":")) + "\n",
                       encoding="utf-8")
 

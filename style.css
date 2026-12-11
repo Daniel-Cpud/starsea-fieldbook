@@ -595,3 +595,28 @@ button.market-request-item:hover{background:#f8ecd5}
 @media(min-width:971px){
   .recipe-overview{grid-template-columns:minmax(145px,.95fr) minmax(0,1.6fr) minmax(195px,1.08fr)}
 }
+
+.market-native .native-market-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0 14px}
+.market-native .native-market-list>li{position:relative;display:grid;align-content:space-between;align-items:start;gap:8px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fffcf6;box-shadow:0 2px 6px #6943210b}
+.market-native .native-market-list>li:not(.market-request-row):hover{border-color:#d6b38d;background:#fff8e9}
+.market-native .market-row-title::after{content:"";position:absolute;inset:0;border-radius:12px}
+.market-native .market-row-title:focus-visible::after{outline:2px solid #986539;outline-offset:2px}
+.market-native .market-row-facts{justify-content:space-between;gap:5px 8px;padding:5px 2px 0;border-top:1px solid #eee1cd}
+.market-native .market-row-facts small{color:var(--muted)}
+.market-native .market-request-groups{display:grid;gap:7px}
+.market-native .market-request-row>.button{justify-self:start}
+.market-native .market-request-item{max-width:100%;overflow-wrap:anywhere}
+.market-crop-tabs,.market-departments{margin:0 0 8px}
+.market-crop-tabs a{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 9px;border:1px solid var(--line);border-radius:9px;background:#fffbf2;color:#68472a;font-size:.83rem;font-weight:750;min-height:39px}
+.market-crop-tabs a[aria-current=page]{background:#f1ddbf;border-color:#c49b71}
+.market-crop-tabs img{width:22px;height:22px;object-fit:contain}
+.market-kinds{margin:0 0 8px}
+.market-kinds summary{width:fit-content;padding:6px 9px;border:1px solid var(--line);border-radius:8px;color:#68472a;background:#fffcf6;font-weight:750;font-size:.85rem;cursor:pointer}
+.market-kinds .segments{margin-top:5px}
+@media(max-width:620px){
+  .market-native .native-market-list>li{padding:7px;gap:6px}
+  .market-native .market-row-title{flex-direction:column;align-items:flex-start;gap:6px}
+  .market-native .native-market-list li:not(.market-request-row) .market-row-facts{flex-direction:row;align-items:center;text-align:left;justify-content:flex-start}
+  .market-native .market-request-item .market-art{width:35px;height:35px}
+  .market-native .market-request-row>.button{font-size:.72rem;padding:5px 6px;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+}
