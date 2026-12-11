@@ -129,6 +129,8 @@ function rarityLegend() {
 }
 
 function gamePng(entry) {
+  const neighborArt = entry.kind === "neighbor" && window.FIELD_NEIGHBOR_ART?.[entry.slug];
+  if (neighborArt) return neighborArt;
   const relative = entry.pieces?.find((item) => byId.get(item.id)?.icon) || entry.keeper || entry.featured?.[0];
   const icon = entry.icon || byId.get(relative?.id)?.icon;
   if (typeof icon !== "string") return "";
@@ -292,12 +294,13 @@ function neighborGiftsView() {
   return `${heading("NEIGHBORS", "Neighbor gifts", "Open a neighbor’s card to see their gifts and details.")}
     <div class="cards neighbor-cards">${neighbors.map((entry) => `<article class="card">
       <button class="card-open" data-open="${escape(entry.id)}">
-        <span class="card-art butter" ${rarityArt(entry)}>${imageFor(entry)}</span>
+        <span class="card-art neighbor-art butter" ${rarityArt(entry)}>${imageFor(entry)}</span>
         <span class="card-text"><strong>${escape(nameOf(entry))}</strong>
         <small class="card-meta">${entry.birthday
           ? `Birthday · ${monthName(entry.birthday.month - 1)} ${entry.birthday.day}`
           : "Birthday unrecorded"}</small></span>
-      </button></article>`).join("")}</div>`;
+      </button></article>`).join("")}</div>
+    <p class="garden-source">Character art: <a href="https://petitplanet.wiki/Neighbor" target="_blank" rel="noopener noreferrer">Petit Planet Wiki</a></p>`;
 }
 
 function refHtml(ref) {
@@ -343,7 +346,7 @@ function showEntry(id) {
   }).join("");
   const extras = Array.isArray(entry.extra) ? entry.extra.filter((extra) => extra.label && extra.value && !(dish && ["Ingredients", "Cooked in"].includes(extra.label)))
     .map((extra) => `<div><dt>${escape(extra.label)}</dt><dd>${valueHtml(extra.value)}</dd></div>`).join("") : "";
-  $("#entry-content").innerHTML = `<div class="entry-banner ${tint}" ${rarityArt(entry)}>${imageFor(entry, true)}</div>
+  $("#entry-content").innerHTML = `<div class="entry-banner ${tint}${entry.kind === "neighbor" ? " neighbor-entry-art" : ""}" ${rarityArt(entry)}>${imageFor(entry, true)}</div>
     <div class="entry-body"><p class="eyebrow">${escape(label)}${entry.catalogNo ? ` · #${escape(entry.catalogNo)}` : ""}${itemRarity(entry) ? ` · ${escape(itemRarity(entry))}` : ""}</p>
     <h2 id="entry-title">${escape(nameOf(entry))}</h2>${typeof entry.description === "string" ? `<p class="description">${escape(entry.description)}</p>` : ""}
     ${entry.materials?.length ? `<section class="recipe"><h3>Recipe materials</h3>

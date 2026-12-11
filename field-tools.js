@@ -38,7 +38,7 @@ function atlasView() {
     <div class="filters atlas-search"><label class="inline-search"><span class="search-icon" aria-hidden="true"></span>
       <span class="sr-only">Find an islet or item</span><input type="search" id="atlas-search" placeholder="Search islets, creatures, or loot…" value="${escape(voyage.query)}"></label></div>`}
     <div id="atlas-content">${atlasContent()}</div>
-    <p class="garden-source"><a href="https://miracleparade.com/data/islets" target="_blank" rel="noopener noreferrer">Miracle Parade islet data</a></p>`;
+    <p class="garden-source">Islet photos: <a href="https://gameta.gg/petit-planet/starsea-map/" target="_blank" rel="noopener noreferrer">Gameta</a> &middot; Encounter art: <a href="https://petitplanet.wiki/Islet" target="_blank" rel="noopener noreferrer">Petit Planet Wiki</a> &middot; Data: <a href="https://miracleparade.com/data/islets" target="_blank" rel="noopener noreferrer">Miracle Parade</a></p>`;
 }
 
 function atlasContent() {
@@ -55,7 +55,20 @@ function atlasContent() {
     ${voyage.route.length ? voyageRoutePanel() : ""}`;
 }
 
-function isletArt(islet) {
+function isletPhoto(islet) {
+  const art = window.FIELD_ISLET_ART?.[islet.islet];
+  if (!art) return null;
+  if (art.startsWith("wiki:")) {
+    const file = art.slice(5);
+    return { src: `https://cdn.petitplanet.wiki/thumb/${file}/640px-${file}` };
+  }
+  const base = "https://gameta.gg/petit-planet/_ipx";
+  return { src: `${base}/w_640&q_78${art}`, srcset: `${base}/w_640&q_78${art} 1x, ${base}/w_960&q_80${art} 2x` };
+}
+
+function isletArt(islet, eager = false) {
+  const photo = isletPhoto(islet);
+  if (photo) return `<span class="islet-art islet-photo"><img src="${escape(photo.src)}" ${photo.srcset ? `srcset="${escape(photo.srcset)}" sizes="(max-width:760px) 100vw, 50vw"` : ""} alt="" ${eager ? "" : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer"></span>`;
   const category = { Fish: "fish", Bugs: "bug", Shore: "critter" }[isletGlyph(islet.kind)];
   const creature = category && islet.creatures?.find((id) => byId.get(id)?.category === category);
   const feature = [islet.neighbor?.[0], creature, ...(islet.specialties || []), ...(islet.creatures || [])]
@@ -112,7 +125,7 @@ function isletDetails(islet) {
   const loot = sections.filter(([key]) => islet[key]?.length).map(([key,label]) =>
     `<section class="atlas-loot"><h3>${label}</h3><div class="garden-gallery">${islet[key].map((id) => gardenItem(id)).join("")}</div></section>`).join("");
   return `<article class="panel atlas-detail">
-    <header class="atlas-detail-header">${isletArt(islet)}<div>
+    <header class="atlas-detail-header">${isletArt(islet, true)}<div>
       <p class="eyebrow">${escape(islet.kind || "Encounter")}</p>
       <h1 id="islet-title" tabindex="-1">${escape(islet.islet)}</h1>
       <p>${escape(islet.zone || islet.zoneTitle)}</p></div></header>
