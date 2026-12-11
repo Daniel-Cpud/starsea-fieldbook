@@ -14,7 +14,7 @@ USER_AGENT = "StarseaFieldbook/1.0"
 SERVERS = ("us", "eu", "asia", "cht")
 CROPS = (30215, 120027, 120082)
 SHOP_DETAIL_LIMIT = 12
-RACK_DETAIL_LIMIT = 6
+RACK_DETAIL_LIMIT = 12
 DETAIL_INTERVAL = 3600
 CATALOG_INTERVAL = 24 * 3600
 PRICE_LIMIT = 1_000_000_000
@@ -153,7 +153,8 @@ def refresh_snapshot(previous, now):
                     cursor = int(pending[min(len(pending), SHOP_DETAIL_LIMIT) - 1])
 
             old_trade = previous.get("trade", {}).get(server, {})
-            rack_codes = {}
+            rack_codes = {item: rows for item, rows in old_trade.get("codes", {}).items()
+                          if item in trade_items and old_trade["items"].get(item) == trade_items[item]}
             if sample_racks:
                 trade_ids = list(trade_items)
                 priority, tail = trade_ids[:3], trade_ids[3:]
@@ -163,9 +164,6 @@ def refresh_snapshot(previous, now):
                 for item in (priority + tail)[:RACK_DETAIL_LIMIT]:
                     details.append((rack_codes, pool.submit(try_details, "trading/offers", server, item,
                                                            throttled, request_lock, next_request)))
-            else:
-                rack_codes = {item: rows for item, rows in old_trade.get("codes", {}).items()
-                              if item in trade_items and old_trade["items"].get(item) == trade_items[item]}
 
             snapshot["glenn"][server] = {"restock": shops["restock"], "items": shop_items,
                                          "codes": shop_codes, "codeCursor": cursor}
