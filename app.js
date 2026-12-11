@@ -17,7 +17,8 @@ const groups = {
 const tabs = [
   ["home", "Overview", "planetoid.hexia"], ["catalog", "Omnidex", "critter.41001"],
   ["garden", "Garden lab", "crop.30220"], ["atlas", "Starsea atlas", "planetoid.tafa"],
-  ["gifts", "Neighbor gifts", "neighbor.12"], ["market", "Greenmarket prices", "currency.200002"],
+  ["gifts", "Neighbor gifts", "neighbor.12"], ["kitchen", "Kitchen Menu", "recipe.2010024"],
+  ["market", "Greenmarket prices", "currency.200002"],
   ["shops", "Glenn’s Goods Today", "neighbor.3"], ["trading", "Trading", "forage.30161"]
 ];
 const locales = {
@@ -132,12 +133,14 @@ function card(entry, eager = false) {
   const buy = entry.buyPrice ?? entry.shopPrice ?? offer?.price;
   const currency = Number.isFinite(entry.buyPrice ?? entry.shopPrice) ? "Dough" : offer?.currency || "Dough";
   const shortcut = marketShortcut(entry);
+  const dish = dishById.get(entry.id);
   return `<article class="card ${shortcut ? "has-market-source" : ""}">
     <button class="card-open" data-open="${escape(entry.id)}">
       <span class="card-art ${tint}">${imageFor(entry, eager)}</span>
       <span class="card-text"><span class="card-kind">${escape(human(category))}</span>
       <strong>${escape(nameOf(entry))}</strong>
       ${Number.isFinite(entry.sellPrice) ? `<span class="card-meta"><small>Sell</small>${priceMarkup(fmt(entry.sellPrice))}</span>` : ""}
+      ${dish && !Number.isFinite(entry.sellPrice) ? `<span class="card-meta"><small>Base price</small>${priceMarkup(fmt(dish.price))}</span>` : ""}
       ${Number.isFinite(buy) ? `<span class="card-meta"><small>Buy</small>${buy === 0 ? '<span>Free</span>' : priceMarkup(fmt(buy),currency)}</span>` : ""}
       ${entry.kind === "critter" ? `<small class="dex-card-region">${escape(dexFact(entry,"Distribution"))}</small>` : ""}</span>
     </button>
@@ -165,8 +168,8 @@ function navigate(view, { kind = "fish", query = "", scroll = true, marketItem =
 function renderNav() {
   const nav = $("#nav");
   if (!nav.children.length) {
-    nav.innerHTML = `<p>EXPLORE</p>` + tabs.slice(0, 5).map(navLink).join("")
-      + `<p>MARKET BOARDS</p>` + tabs.slice(5).map(navLink).join("");
+    nav.innerHTML = `<p>EXPLORE</p>` + tabs.slice(0, 6).map(navLink).join("")
+      + `<p>MARKET BOARDS</p>` + tabs.slice(6).map(navLink).join("");
   }
   for (const link of nav.querySelectorAll("a")) {
     if (link.dataset.view === state.view) link.setAttribute("aria-current", "page");
@@ -322,12 +325,13 @@ function showEntry(id) {
   if (!dialog.open) entryOpener = document.activeElement;
   activeEntry = id;
   const [label, tint] = group(entry.kind);
+  const dish = dishById.get(entry.id);
   const ignored = new Set(["id", "slug", "kind", "catalogNo", "name", "description", "icon", "notes", "extra", "materials", "lovedGifts", "likedGifts", "dislikedGifts"]);
   const fields = Object.entries(entry).filter(([key]) => !ignored.has(key)).map(([key, value]) => {
     const rendered = valueHtml(value);
     return rendered ? `<div><dt>${escape(human(key))}</dt><dd>${rendered}</dd></div>` : "";
   }).join("");
-  const extras = Array.isArray(entry.extra) ? entry.extra.filter((extra) => extra.label && extra.value)
+  const extras = Array.isArray(entry.extra) ? entry.extra.filter((extra) => extra.label && extra.value && !(dish && ["Ingredients", "Cooked in"].includes(extra.label)))
     .map((extra) => `<div><dt>${escape(extra.label)}</dt><dd>${valueHtml(extra.value)}</dd></div>`).join("") : "";
   $("#entry-content").innerHTML = `<div class="entry-banner ${tint}">${imageFor(entry, true)}</div>
     <div class="entry-body"><p class="eyebrow">${escape(label)}${entry.catalogNo ? ` · #${escape(entry.catalogNo)}` : ""}</p>
@@ -337,6 +341,7 @@ function showEntry(id) {
       <form id="add-recipe"><input type="hidden" name="entry" value="${escape(id)}"><label>Batches <input type="number" name="batches" min="1" max="999" value="1" required></label>
       <button class="button primary">Add to crafting list</button></form></section>` : ""}
     ${entry.kind === "neighbor" ? neighborGiftDetails(entry) : ""}
+    ${dish ? kitchenDishDetails(dish) : ""}
     ${marketShortcut(entry)}
     ${entryReferences(entry)}
     ${fields || extras ? `<dl class="facts">${fields}${extras}</dl>` : ""}
@@ -357,6 +362,7 @@ function render(animate = false) {
     renderResults(animate);
   }
   if (state.view === "gifts") main.innerHTML = neighborGiftsView();
+  if (state.view === "kitchen") main.innerHTML = kitchenView();
   if (state.view === "garden") main.innerHTML = gardenView();
   if (state.view === "atlas") main.innerHTML = atlasView();
   if (marketBoards[state.view]) main.innerHTML = marketBoardView(state.view);
@@ -430,6 +436,8 @@ document.addEventListener("click", (event) => {
   if (data.atlasEntry) openAtlasEntry(data.atlasEntry);
   if (data.atlasFind) findInAtlas(data.atlasFind);
   if (data.open) showEntry(data.open);
+  if (data.kitchenDish) openKitchenComparison(data.kitchenDish);
+  if (state.view === "kitchen") handleKitchenClick(button);
   if (state.view === "garden") handleGardenButton(button);
   if (state.view === "atlas") handleFieldClick(button);
   if ("marketSlide" in data && state.view === "home") moveMarketSlide(Number(data.marketSlide));
@@ -475,6 +483,7 @@ document.addEventListener("submit", (event) => {
 });
 document.addEventListener("input", (event) => {
   handleFieldInput(event.target);
+  if (state.view === "kitchen") handleKitchenInput(event.target);
   if (event.target.id === "catalog-query") {
     state.query = event.target.value;
     clearTimeout(searchTimer);
@@ -485,6 +494,7 @@ document.addEventListener("input", (event) => {
 document.addEventListener("change", (event) => {
   const input = event.target;
   if (state.view === "garden") handleGardenSelect(input);
+  if (state.view === "kitchen") handleKitchenChange(input);
   handleFieldChange(input);
   if (state.view === "catalog") dexFilterChanged(input);
   if (input.id === "locale") {

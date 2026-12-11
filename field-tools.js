@@ -53,12 +53,16 @@ function marketBoardView(key) {
   const board = marketBoards[key];
   const entry = byId.get(state.marketItem);
   const itemName = entry?.name?.eng || nameOf(entry);
+  const offers = key === "shops" && entry ? (shopSources.get(entry.id) || [])
+    .filter((offer) => offer.vendor === "Glenn’s Goods") : [];
   return `<header class="shop-board-heading"><div><h1>${board.title}</h1>
     ${entry ? `<div class="market-item-prompt"><span class="mini-art mint">${imageFor(entry)}</span>
       <p>Search the board for <strong>${escape(itemName)}</strong></p><button class="button outline" data-copy-market="${escape(itemName)}">Copy item name</button></div>` : ""}
     </div><div class="market-board-tools">
       <a href="${board.url}" target="_blank" rel="noopener noreferrer">Live board by Gameta</a>
     </div></header>
+    ${offers.length ? `<section class="panel board-item-sources"><h2>${escape(itemName)} at Glenn’s Goods</h2>
+      <ul>${offers.map((offer) => `<li>${Number.isFinite(offer.price) ? (offer.price ? priceMarkup(fmt(offer.price),offer.currency) : "Free") : "Price unrecorded"}${offer.level ? ` · Shop level ${escape(offer.level)}` : ""}${offer.restocks ? ` · ${escape(offer.restocks)}` : ""}</li>`).join("")}</ul></section>` : ""}
     ${marketFrame(key)}`;
 }
 
@@ -129,9 +133,11 @@ function fitMarketBoard(key) {
       Math.abs(candidate.width - width) < Math.abs(best.width - width) ? candidate : best);
     const scale = width / layout.width;
     const crop = layout[key] - 7;
+    const gutter = width < 720 ? 18 : 10;
+    windowBox.style.setProperty("--market-inset", `${gutter}px`);
     frame.style.width = `${layout.width}px`;
-    frame.style.height = `${Math.ceil(height / scale + crop)}px`;
-    frame.style.top = `${-crop * scale}px`;
+    frame.style.height = `${Math.ceil((height - gutter) / scale + crop)}px`;
+    frame.style.top = `${gutter - crop * scale}px`;
     frame.style.scale = String(scale);
   }
   resize();
