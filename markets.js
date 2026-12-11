@@ -13,7 +13,7 @@ const currentMarketSlide = () => marketSlides[marketSlide];
 const marketPageSize = 24;
 const glennDepartments = ["General Goods", "Gardening", "Planet Building"];
 const boardFilters = Object.fromEntries(marketSlides.map((key) => [key,{server:"eu", query:"", limit:marketPageSize, mode:"offers", department:"", kind:""}]));
-const glennBrowse = {page:1, order:null};
+const glennBrowse = {page:1, order:null, codesOnly:false};
 const marketPollInterval = 5 * 60_000;
 const publishedMarketData = "https://raw.githubusercontent.com/Daniel-Cpud/starsea-fieldbook/market-data/market-stock.json";
 
@@ -203,6 +203,7 @@ function marketBoardView(key) {
           <span class="glenn-randomizer-art" aria-hidden="true">${pngMarkup("planetoid.hexia")}</span>
           <span data-glenn-randomizer-label>Randomizer</span></button>
         <button class="button outline" type="button" data-glenn-sort hidden>Most stocked</button>
+        <button class="button outline" type="button" data-glenn-codes="toggle" aria-pressed="${glennBrowse.codesOnly}">With Star Codes</button>
       </div>` : ""}
       <div id="market-native-results"><p>Loading market reports…</p></div>
     </section>`;
@@ -320,15 +321,18 @@ function marketItemReport(key, id, server) {
   const offer = inventory?.items[item];
   const codes = inventory?.codes?.[item] || [];
   const unit = key === "shops" ? "shop" : "rack";
+  const region = marketServers.find(([code]) => code === server)[1];
   const codeNote = codes.length
     ? `${fmt(codes.length)} Star Code${codes.length === 1 ? "" : "s"} shown`
     : Object.hasOwn(inventory?.codes || {},item)
       ? "No Star Codes returned in the last lookup."
-      : "Star Codes pending for this item.";
+      : `Star Codes for this item have yet to be collected on ${region}.`;
+  const browseCodes = key === "shops" && offer && !codes.length
+    ? '<button class="button outline" type="button" data-glenn-codes="browse">Browse items with Star Codes</button>' : "";
   const summary = !inventory ? "Waiting for a fresh report on this server."
     : !offer ? `No ${unit}s reported for this item on this server.` : `${fmt(offer[1])} ${unit}${offer[1] === 1 ? "" : "s"} reported · From ${priceMarkup(fmt(offer[0]))}`;
   return `${details}<h2>${key === "shops" ? "Shop stock" : "Trading rack stock"}</h2><p class="market-item-summary">${summary}</p>
-    ${offer ? `<p class="market-item-note">${codeNote}</p>` : ""}
+    ${offer ? `<p class="market-item-note">${codeNote}</p>` : ""}${browseCodes}
     ${offer && codes.length ? `<ul class="market-region-list">${codes.map(([code,coin,qty]) =>
       `<li><strong>${priceMarkup(fmt(coin))}${Number.isInteger(qty) ? ` · ×${fmt(qty)}` : ""}</strong>${marketCodeButton(code)}</li>`).join("")}</ul>`
       : ""}`;
@@ -363,7 +367,9 @@ function tradingRequestRow({want,give,uid}) {
 
 function glennRows() {
   const {server,query,department,kind} = boardFilters.shops;
-  const rows = marketStockRows("shops",server,query,department,kind);
+  const codes = glennRegion(server)?.codes;
+  const rows = marketStockRows("shops",server,query,department,kind)
+    .filter(([id]) => !glennBrowse.codesOnly || codes?.[id]?.length);
   if (!glennBrowse.order) return rows;
   const rank = (id) => glennBrowse.order.get(id) ?? Number.MAX_SAFE_INTEGER;
   return rows.sort(([a],[b]) => rank(a) - rank(b));
@@ -396,7 +402,7 @@ function glennListing() {
   return `<div class="glenn-list-heading">
     <p class="result-meta" id="glenn-page-status" role="status" tabindex="-1">${rows.length
       ? `${fmt(first + 1)}–${fmt(Math.min(first + marketPageSize,rows.length))} of ${fmt(rows.length)} ${rows.length === 1 ? "item" : "items"} · Page ${page} of ${pages}${glennBrowse.order ? " · Random order" : ""}`
-      : "No matching reports on this server."}</p>
+      : glennBrowse.codesOnly ? "No matching items with Star Codes on this server." : "No matching reports on this server."}</p>
     ${coverage}
     ${glennPaginator(page,pages,"Glenn’s pages above listings")}</div>
     ${rows.length ? `<ul class="native-market-list">${rows.slice(first,first + marketPageSize)
@@ -455,6 +461,20 @@ function handleNativeMarketClick(button) {
   const key = state.view;
   const filters = boardFilters[key];
   if (!filters) return;
+  if (button.dataset.glennCodes === "browse") {
+    glennBrowse.codesOnly = true;
+    glennBrowse.page = 1;
+    Object.assign(filters,{query:"", department:"", kind:""});
+    navigate("shops");
+    return;
+  }
+  if (button.dataset.glennCodes === "toggle") {
+    glennBrowse.codesOnly = !glennBrowse.codesOnly;
+    glennBrowse.page = 1;
+    button.setAttribute("aria-pressed",String(glennBrowse.codesOnly));
+    paintMarketResults();
+    return;
+  }
   if (button.dataset.glennPage) {
     glennBrowse.page = Number(button.dataset.glennPage);
     paintMarketResults();

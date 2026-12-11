@@ -656,6 +656,7 @@ button.market-request-item:hover{background:#f8ecd5}
 
 .glenn-browse-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0}
 .glenn-browse-tools [hidden]{display:none}
+.glenn-browse-tools .button[aria-pressed=true]{color:#fff;background:#855937;border-color:#855937}
 .glenn-randomizer{display:inline-flex;align-items:center;gap:8px;min-height:44px;background:linear-gradient(135deg,#fff1ce,#f3d09a);box-shadow:0 3px 8px #92642a24}
 .glenn-randomizer-art{display:grid;place-items:center;width:26px;height:26px;flex:none}
 .glenn-randomizer-art img{width:100%;height:100%;object-fit:contain}
