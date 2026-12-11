@@ -13,6 +13,7 @@ const currentMarketSlide = () => marketSlides[marketSlide];
 const marketPageSize = 24;
 const glennDepartments = ["General Goods", "Gardening", "Planet Building"];
 const boardFilters = Object.fromEntries(marketSlides.map((key) => [key,{server:"eu", query:"", limit:marketPageSize, mode:"offers", department:"", kind:""}]));
+const glennBrowse = {page:1, order:null};
 const publishedMarketData = "https://raw.githubusercontent.com/Daniel-Cpud/starsea-fieldbook/market-data/market-stock.json";
 
 let marketData, marketRequest, marketReadAt = 0, marketSearchTimer;
@@ -194,6 +195,12 @@ function marketBoardView(key) {
         <button data-market-mode="requests" aria-pressed="${mode === "requests"}">Requests</button></div>` : ""}
       ${!id && key !== "market" ? `<label class="inline-search market-search"><span class="search-icon" aria-hidden="true"></span>
         <span class="sr-only">Search market items</span><input id="market-search" type="search" value="${escape(query)}" placeholder="Search items…"></label><div id="market-categories" class="market-categories"></div>` : ""}
+      ${key === "shops" && !id ? `<div class="glenn-browse-tools">
+        <button class="button gold glenn-randomizer" type="button" data-glenn-randomize disabled>
+          <span class="glenn-randomizer-art" aria-hidden="true">${pngMarkup("planetoid.hexia")}</span>
+          <span data-glenn-randomizer-label>Randomizer</span></button>
+        <button class="button outline" type="button" data-glenn-sort hidden>Most stocked</button>
+      </div>` : ""}
       <div id="market-native-results"><p>Loading market reports…</p></div>
     </section>`;
 }
@@ -342,18 +349,80 @@ function tradingRequestRow({want,give,uid}) {
     ${uid ? marketCodeButton(String(uid),"Player UID") : ""}</li>`;
 }
 
+function glennRows() {
+  const {server,query,department,kind} = boardFilters.shops;
+  const rows = marketStockRows("shops",server,query,department,kind);
+  if (!glennBrowse.order) return rows;
+  const rank = (id) => glennBrowse.order.get(id) ?? Number.MAX_SAFE_INTEGER;
+  return rows.sort(([a],[b]) => rank(a) - rank(b));
+}
+
+function glennPaginator(page,pages,label) {
+  if (pages <= 1) return "";
+  const visible = [...new Set([1,page - 1,page,page + 1,pages])]
+    .filter((index) => index >= 1 && index <= pages).sort((a,b) => a - b);
+  return `<nav class="segments glenn-pages" aria-label="${label}">
+    <button data-glenn-page="${page - 1}" ${page === 1 ? "disabled" : ""}>Previous</button>
+    ${visible.map((index,position) => `${position && index - visible[position - 1] > 1 ? '<span aria-hidden="true">…</span>' : ""}
+      <button data-glenn-page="${index}" aria-label="Page ${index}" ${index === page ? 'aria-current="page"' : ""}>${index}</button>`).join("")}
+    <button data-glenn-page="${page + 1}" ${page === pages ? "disabled" : ""}>Next</button></nav>`;
+}
+
+function glennListing() {
+  const rows = glennRows();
+  const pages = Math.ceil(rows.length / marketPageSize);
+  const page = Math.max(1,Math.min(pages,glennBrowse.page));
+  glennBrowse.page = page;
+  const first = (page - 1) * marketPageSize;
+  const randomize = $("[data-glenn-randomize]");
+  randomize.disabled = rows.length < 2;
+  randomize.querySelector("[data-glenn-randomizer-label]").textContent = glennBrowse.order ? "Randomize again" : "Randomizer";
+  $("[data-glenn-sort]").hidden = !glennBrowse.order;
+  return `<div class="glenn-list-heading">
+    <p class="result-meta" id="glenn-page-status" role="status" tabindex="-1">${rows.length
+      ? `${fmt(first + 1)}–${fmt(Math.min(first + marketPageSize,rows.length))} of ${fmt(rows.length)} ${rows.length === 1 ? "item" : "items"} · Page ${page} of ${pages}${glennBrowse.order ? " · Random order" : ""}`
+      : "No matching reports on this server."}</p>
+    ${glennPaginator(page,pages,"Glenn’s pages above listings")}</div>
+    ${rows.length ? `<ul class="native-market-list">${rows.slice(first,first + marketPageSize)
+      .map((row) => marketRow("shops",row[0],...row[1])).join("")}</ul>` : ""}
+    ${glennPaginator(page,pages,"Glenn’s pages below listings")}`;
+}
+
+function randomizeGlenn() {
+  const previous = glennRows();
+  if (previous.length < 2) return;
+  const ids = Object.keys(glennRegion(boardFilters.shops.server)?.items || {});
+  for (let index = ids.length - 1; index > 0; index--) {
+    const next = Math.floor(Math.random() * (index + 1));
+    [ids[index],ids[next]] = [ids[next],ids[index]];
+  }
+  const order = new Map(ids.map((id,index) => [id,index]));
+  const visible = previous.map(([id]) => id).sort((a,b) => order.get(a) - order.get(b));
+  if (visible[0] === previous[0][0]) {
+    const [first,second] = visible;
+    const rank = order.get(first);
+    order.set(first,order.get(second));
+    order.set(second,rank);
+  }
+  glennBrowse.order = order;
+  glennBrowse.page = 1;
+}
+
 function paintMarketResults() {
   const results = $("#market-native-results");
   if (!results || !marketData) return;
   const key = state.view, id = state.marketItem;
   const {server,query,mode,limit,department,kind} = boardFilters[key];
   if (!marketDataFresh()) {
+    const randomize = $("[data-glenn-randomize]");
+    if (randomize) randomize.disabled = true;
     results.innerHTML = `<p>This snapshot is over two hours old. <a href="${marketBoards[key].url}" target="_blank" rel="noopener noreferrer">Check Gameta for current results.</a></p>`;
     return;
   }
   let html;
   if (id) html = marketItemReport(key,id,server);
   else if (key === "market") html = marketCropView(server);
+  else if (key === "shops") html = glennListing();
   else {
     const requests = key === "trading" && mode === "requests";
     const rows = requests ? tradingRequestRows(server,query,kind) : marketStockRows(key,server,query,department,kind);
@@ -370,7 +439,29 @@ function handleNativeMarketClick(button) {
   const key = state.view;
   const filters = boardFilters[key];
   if (!filters) return;
+  if (button.dataset.glennPage) {
+    glennBrowse.page = Number(button.dataset.glennPage);
+    paintMarketResults();
+    $("#glenn-page-status")?.focus();
+    return;
+  }
+  if (button.hasAttribute("data-glenn-randomize")) {
+    if (!marketDataFresh()) return;
+    randomizeGlenn();
+    paintMarketResults();
+    const art = button.querySelector(".glenn-randomizer-art");
+    if (art && motionAllowed()) art.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:380,easing:"ease-out"});
+    return;
+  }
+  if (button.hasAttribute("data-glenn-sort")) {
+    glennBrowse.order = null;
+    glennBrowse.page = 1;
+    paintMarketResults();
+    $("[data-glenn-randomize]")?.focus();
+    return;
+  }
   if (button.dataset.nativeServer) {
+    if (key === "shops" && filters.server !== button.dataset.nativeServer) glennBrowse.order = null;
     filters.server = button.dataset.nativeServer;
     filters.limit = marketPageSize;
     for (const option of document.querySelectorAll("[data-native-server]")) {
@@ -401,6 +492,7 @@ function handleNativeMarketClick(button) {
     }
     return;
   } else return;
+  if (key === "shops") glennBrowse.page = 1;
   updateMarketCategories();
   paintMarketResults();
   if ("marketDepartment" in button.dataset) {
@@ -413,6 +505,7 @@ function handleNativeMarketInput(input) {
   if (input.id !== "market-search") return;
   const filters = boardFilters[state.view];
   filters.query = input.value;
+  if (state.view === "shops") glennBrowse.page = 1;
   filters.limit = marketPageSize;
   clearTimeout(marketSearchTimer);
   marketSearchTimer = setTimeout(paintMarketResults,140);
