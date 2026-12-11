@@ -11,7 +11,8 @@ SITE = "https://gameta.gg/petit-planet"
 USER_AGENT = "StarseaFieldbook/1.0"
 SERVERS = ("us", "eu", "asia", "cht")
 CROPS = (30215, 120027, 120082)
-DETAIL_LIMIT = 6
+SHOP_DETAIL_LIMIT = 6
+RACK_DETAIL_LIMIT = 6
 DETAIL_INTERVAL = 3600
 CATALOG_INTERVAL = 24 * 3600
 PRICE_LIMIT = 1_000_000_000
@@ -87,29 +88,6 @@ def trading_requests(payload, server):
     ]
 
 
-def detail_items(items, previous, now):
-    # Rotate through items within a fixed budget. Alternate furniture and
-    # clothing samples at Glenn's while still reserving slots for other stock.
-    unlisted = [item for item in items if item not in previous]
-    if not unlisted:
-        return []
-    groups = [
-        [item for item in unlisted if 1000 <= int(item) < 10000],
-        [item for item in unlisted if 60000 <= int(item) < 70000],
-        [item for item in unlisted if not (1000 <= int(item) < 10000 or 60000 <= int(item) < 70000)],
-    ]
-    offset = int(now // 3600) % len(groups)
-    groups = groups[offset:] + groups[:offset]
-    selected = []
-    for index in range(DETAIL_LIMIT):
-        for group in groups:
-            if index < len(group):
-                selected.append(group[index])
-                if len(selected) == DETAIL_LIMIT:
-                    return selected
-    return selected
-
-
 def try_details(kind, server, item):
     field, quantity = ("sellers", "stock") if kind == "planets/glenn" else ("racks", "n")
     try:
@@ -123,7 +101,7 @@ def refresh_snapshot(previous, now):
     # Older snapshots queried the catalog and sampled codes on every refresh.
     prior_update = datetime.fromisoformat(previous["updated"]).timestamp() if previous.get("updated") else 0
     last_sample = previous.get("lastCodeSample", int(prior_update))
-    sample_codes = now - last_sample >= DETAIL_INTERVAL
+    sample_racks = now - last_sample >= DETAIL_INTERVAL
     last_catalog = previous.get("lastCatalogRefresh", int(prior_update) if previous.get("itemCategories") else 0)
     refresh_catalog = now - last_catalog >= CATALOG_INTERVAL
     kinds = ("planets/glenn", "planets/market", "trading/offers", "trading/requests")
@@ -142,22 +120,27 @@ def refresh_snapshot(previous, now):
             old_shops = previous.get("glenn", {}).get(server, {})
             old_codes = old_shops.get("codes", {}) if old_shops.get("restock") == shops["restock"] else {}
             shop_codes = {item: rows for item, rows in old_codes.items()
-                          if item in shop_items and old_shops["items"][item][0] == shop_items[item][0]}
+                          if item in shop_items and item in old_shops["items"]
+                          and old_shops["items"][item][0] == shop_items[item][0]
+                          and (old_shops["items"][item][1] == shop_items[item][1]
+                               or (rows and old_shops["items"][item][1] < shop_items[item][1]))}
             if shops["restock"] <= now:
                 shop_codes.clear()
-            elif sample_codes:
-                for item in detail_items(shop_items, shop_codes, now):
+            else:
+                # Move through unsampled stock on every run with a fixed budget per region.
+                pending = sorted(shop_items.keys() - shop_codes.keys(), key=int)
+                for item in pending[:SHOP_DETAIL_LIMIT]:
                     details.append((shop_codes, pool.submit(try_details, "planets/glenn", server, item)))
 
             old_trade = previous.get("trade", {}).get(server, {})
             rack_codes = {}
-            if sample_codes:
+            if sample_racks:
                 trade_ids = list(trade_items)
                 priority, tail = trade_ids[:3], trade_ids[3:]
                 if tail:
                     offset = int(now // DETAIL_INTERVAL) % len(tail)
                     tail = tail[offset:] + tail[:offset]
-                for item in (priority + tail)[:DETAIL_LIMIT]:
+                for item in (priority + tail)[:RACK_DETAIL_LIMIT]:
                     details.append((rack_codes, pool.submit(try_details, "trading/offers", server, item)))
             else:
                 rack_codes = {item: rows for item, rows in old_trade.get("codes", {}).items()
@@ -172,7 +155,7 @@ def refresh_snapshot(previous, now):
             item, rows = job.result()
             if rows is not None:
                 target[item] = rows
-        if sample_codes:
+        if sample_racks:
             snapshot["lastCodeSample"] = int(now)
         snapshot.update({key:previous.get(key, {}) for key in ("itemNames", "itemCategories")})
         if catalog_job:

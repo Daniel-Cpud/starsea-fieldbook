@@ -190,7 +190,7 @@ function marketBoardView(key) {
     </div></header>
     <section class="panel market-native">
       <div class="market-refresh"><span>Last refresh <time id="market-refresh-time">Checking…</time></span>
-        <span>Boards scheduled every 5 min · Shop and rack codes sampled hourly</span></div>
+        <span>Boards scheduled every 5 min · ${key === "shops" ? "Shop codes collected in batches" : key === "trading" ? "Rack codes sampled hourly" : "Shared snapshot"}</span></div>
       ${serverButtons(key)}
       ${key === "market" ? greenmarketTabs(id) : ""}
       ${!id && key === "trading" ? `<div class="segments market-mode" aria-label="Trading activity">
@@ -320,12 +320,18 @@ function marketItemReport(key, id, server) {
   const offer = inventory?.items[item];
   const codes = inventory?.codes?.[item] || [];
   const unit = key === "shops" ? "shop" : "rack";
+  const codeNote = codes.length
+    ? `${fmt(codes.length)} Star Code${codes.length === 1 ? "" : "s"} shown`
+    : Object.hasOwn(inventory?.codes || {},item)
+      ? "No Star Codes returned in the last lookup."
+      : "Star Codes pending for this item.";
   const summary = !inventory ? "Waiting for a fresh report on this server."
-    : !offer ? `No ${unit}s reported for this item on this server.` : `${fmt(offer[1])} ${unit}${offer[1] === 1 ? "" : "s"} · From ${priceMarkup(fmt(offer[0]))}`;
+    : !offer ? `No ${unit}s reported for this item on this server.` : `${fmt(offer[1])} ${unit}${offer[1] === 1 ? "" : "s"} reported · From ${priceMarkup(fmt(offer[0]))}`;
   return `${details}<h2>${key === "shops" ? "Shop stock" : "Trading rack stock"}</h2><p class="market-item-summary">${summary}</p>
+    ${offer ? `<p class="market-item-note">${codeNote}</p>` : ""}
     ${offer && codes.length ? `<ul class="market-region-list">${codes.map(([code,coin,qty]) =>
       `<li><strong>${priceMarkup(fmt(coin))}${Number.isInteger(qty) ? ` · ×${fmt(qty)}` : ""}</strong>${marketCodeButton(code)}</li>`).join("")}</ul>`
-      : offer ? "<p class='market-item-note'>This snapshot has stock totals for this item. Sampled Star Codes appear as they are collected.</p>" : ""}`;
+      : ""}`;
 }
 
 function wantedItem(id, quantity) {
