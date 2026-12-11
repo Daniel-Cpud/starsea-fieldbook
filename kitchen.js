@@ -156,17 +156,36 @@ function estimatedCookingPrice(raw,level) {
   return raw === null ? null : raw + Math.floor(raw * proficiencyBonuses[level - 1] / 100);
 }
 
+function cheapestCookingPicks(dish) {
+  const slots = ingredientSlots(dish);
+  if (!slots.length || slots.some(({choices}) => !choices.length)) return [];
+  return slots.map(({choices}) => choices[0]);
+}
+
 function bestCookingPicks(dish) {
   const slots = ingredientSlots(dish);
   if (!slots.length || slots.some(({choices}) => !choices.length)) return [];
   const highest = slots.map(({choices}) => choices.at(-1));
-  const cheapest = slots.map(({choices}) => choices[0]);
+  const cheapest = cheapestCookingPicks(dish);
   const top = proficiencyBonuses.length;
   const margin = (picks) => {
     const raw = ingredientPrice(picks);
     return estimatedCookingPrice(raw,top) - raw;
   };
   return margin(highest) > margin(cheapest) ? highest : cheapest;
+}
+
+function comboEstimate(picks) {
+  const raw = ingredientPrice(picks);
+  if (raw === null) return null;
+  const cooked = estimatedCookingPrice(raw,proficiencyBonuses.length);
+  return { raw, cooked, gain:cooked - raw };
+}
+
+function comboAction(label, attribute, picks) {
+  const estimate = comboEstimate(picks);
+  const detail = estimate ? `<small class="kitchen-combo-note">Raw ${fmt(estimate.raw)} · Cook Lv${proficiencyBonuses.length} ~${fmt(estimate.cooked)} · +${fmt(estimate.gain)}</small>` : "";
+  return `<button type="button" class="button outline kitchen-suggest" ${attribute}>${escape(label)}${detail}</button>`;
 }
 
 function proficiencyChart(raw,catalogSum) {
@@ -199,10 +218,16 @@ function kitchenVerdict(dish,draft) {
       ? "" : kitchenPayout(dish,rawQuote,cookedQuote)}`;
   const raw = rawQuote ?? catalogSum;
   const best = bestCookingPicks(dish);
+  const cheapest = cheapestCookingPicks(dish);
   const suggested = best.some((entry,index) => entry.id !== draft.picks[index]?.id);
+  const sameCombo = !cheapest.length || best.every((entry,index) => entry.id === cheapest[index]?.id);
+  const actions = sameCombo
+    ? (suggested ? comboAction("Use best estimated combo","data-best-ingredients",best) : "")
+    : `<div class="kitchen-combo-actions">${comboAction("Use best estimated combo","data-best-ingredients",best)}${comboAction("Use lowest-cost combo","data-cheapest-ingredients",cheapest)}</div>
+      <span class="kitchen-combo-note">Best estimated maximizes payout; lowest-cost minimizes raw material value.</span>`;
   return `${proficiencyChart(raw,catalogSum)}
     ${cookedQuote !== null ? kitchenPayout(dish,raw,cookedQuote) : ""}
-    ${suggested ? '<button type="button" class="button outline kitchen-suggest" data-best-ingredients>Use best estimated combo</button>' : ""}`;
+    ${actions}`;
 }
 
 function kitchenPayout(dish, raw, cooked) {
@@ -302,6 +327,10 @@ function handleKitchenClick(button) {
   } else if (button.hasAttribute("data-best-ingredients")) {
     closeIngredientPicker();
     draft.picks = bestCookingPicks(dish);
+    updateKitchenPicks(dish,row,0);
+  } else if (button.hasAttribute("data-cheapest-ingredients")) {
+    closeIngredientPicker();
+    draft.picks = cheapestCookingPicks(dish);
     updateKitchenPicks(dish,row,0);
   }
 }
