@@ -16,7 +16,7 @@ const groups = {
 };
 const tabs = [
   ["home", "Overview", "planetoid.hexia"], ["catalog", "Omnidex", "critter.41001"],
-  ["garden", "Garden lab", "crop.30220"], ["atlas", "Starsea atlas", "planetoid.tafa"],
+  ["garden", "Garden Lab", "crop.30220"], ["atlas", "Starsea Atlas", "planetoid.tafa"],
   ["gifts", "Neighbor gifts", "neighbor.12"], ["craft", "Crafting Guide", "recipe.111101"],
   ["kitchen", "Kitchen Menu", "recipe.2010024"],
   ["market", "Greenmarket prices", "currency.200002"],
@@ -149,7 +149,7 @@ function card(entry, eager = false) {
   </article>`;
 }
 
-function navigate(view, { kind = "fish", query = "", scroll = true, marketItem = "" } = {}) {
+function navigate(view, { kind = "fish", query = "", scroll = true, marketItem = "", atlasItem = "" } = {}) {
   const changedView = state.view !== view;
   state.view = view;
   state.kind = kind;
@@ -158,7 +158,8 @@ function navigate(view, { kind = "fish", query = "", scroll = true, marketItem =
   state.category = "";
   state.sort = "index";
   if (view === "catalog") resetCatchFilters();
-  const hash = viewHash(view,state.marketItem);
+  if (view === "atlas") voyage.selected = voyageStops.has(atlasItem) ? atlasItem : "";
+  const hash = viewHash(view, view === "atlas" ? voyage.selected : state.marketItem);
   if (location.hash !== hash && !(view === "catalog" && location.hash === "#catalog")) history.pushState({ view }, "", hash);
   render(changedView);
   if (scroll) {
@@ -200,8 +201,8 @@ function home() {
     <button class="button gold" data-view="catalog">Open the Omnidex</button></div>
   </section>
   <div class="quick-grid">
-    ${quick("atlas", "planetoid.tafa", "Starsea atlas", "Find islets, creatures, and materials", "lilac")}
-    ${quick("garden", "crop.30220", "Garden lab", "Plan flower crosses and crop layouts", "mint")}
+    ${quick("atlas", "planetoid.tafa", "Starsea Atlas", "Find islets, creatures, and materials", "lilac")}
+    ${quick("garden", "crop.30220", "Garden Lab", "Plan flower crosses and crop layouts", "mint")}
     ${quick("gifts", "neighbor.12", "Neighbor gifts", "Look up birthdays and favorite gifts", "butter")}
   </div>
   ${homeMarketCarousel()}`;
@@ -351,7 +352,7 @@ function render(animate = false) {
   fitMarketBoard(state.view === "home" ? currentMarketSlide() : state.view);
   if (animate) {
     reveal(main.querySelectorAll(
-      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .live-carousel > .section-head, .neighbor-cards .card, :scope > .two-col > .panel, .atlas-shell"
+      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .live-carousel > .section-head, .neighbor-cards .card, :scope > .two-col > .panel, .atlas-detail, .atlas-card-list li:nth-child(-n+6), .garden-section:first-child .garden-combo:nth-child(-n+6)"
     ));
   }
 }
@@ -483,6 +484,7 @@ document.addEventListener("submit", (event) => {
 });
 document.addEventListener("input", (event) => {
   handleFieldInput(event.target);
+  if (state.view === "garden") handleGardenInput(event.target);
   if (state.view === "craft") handleCraftInput(event.target);
   if (state.view === "kitchen") handleKitchenInput(event.target);
   if (event.target.id === "catalog-query") {
@@ -494,10 +496,8 @@ document.addEventListener("input", (event) => {
 });
 document.addEventListener("change", (event) => {
   const input = event.target;
-  if (state.view === "garden") handleGardenSelect(input);
   if (state.view === "craft") handleCraftChange(input);
   if (state.view === "kitchen") handleKitchenChange(input);
-  handleFieldChange(input);
   if (state.view === "catalog") dexFilterChanged(input);
   if (input.id === "locale") {
     state.locale = input.value;
@@ -523,7 +523,7 @@ function syncRoute() {
     history.replaceState(null, "", "#gifts");
   }
   const route = hash === "omnidex" ? "catalog" : hash;
-  if (tabs.some(([key]) => key === route)) navigate(route, { scroll: false, marketItem: item });
+  if (tabs.some(([key]) => key === route)) navigate(route, { scroll: false, marketItem: item, atlasItem: item });
   else if (!route && state.view !== "home") navigate("home", { scroll: false });
 }
 window.addEventListener("popstate", syncRoute);

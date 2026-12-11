@@ -243,25 +243,12 @@ dialog[open]::backdrop{opacity:1}
 }
 
 /* Garden tools */
-.garden-tabs{margin-top:20px}
-.garden-fields{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.garden-fields label,.garden-control{display:grid;gap:4px;font-size:.86rem;font-weight:800;min-width:0}
-.garden-fields label{flex:1 0 124px}
-.garden-control{max-width:290px;margin-bottom:10px}
-.garden-fields select,.garden-control select{appearance:auto;padding-right:10px}
 .garden-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,99px),1fr));gap:7px;margin:10px 0}
 .garden-item{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;min-width:0;padding:5px 5px 8px;border:1px solid var(--line);border-radius:11px;background:#fff;line-height:1.2;font-size:.87rem;overflow-wrap:anywhere;transition:transform .25s cubic-bezier(.16,1,.3,1),border-color .2s}
 button.garden-item:hover{transform:translateY(-3px);border-color:#cda574}
 .garden-item small{color:var(--muted);font-size:.77rem}
 .garden-art{position:relative;display:grid;place-items:center;isolation:isolate;border-radius:8px;width:100%;height:66px}
 .garden-art img,.plot-tile img{position:absolute;object-fit:contain;inset:10%;width:80%;height:80%}
-.cross-summary{border:1px solid #e8d6bd;border-radius:14px;background:#fcf4e8;padding:10px;margin-top:12px;text-align:center}
-.cross-parents,.cross-results{display:flex;justify-content:center;align-items:center;gap:9px}
-.cross-parents .garden-item,.cross-results .garden-item{width:125px}
-.cross-summary .eyebrow,.cross-message{margin:8px 0 4px}
-.cross-list .line{justify-content:flex-start;padding-inline:5px}
-.cross-list .line span:last-child{margin-left:0}
-.cross-list small{display:block;color:var(--muted)}
 .plot-box{margin-top:12px}
 .plot{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:4px;padding:7px;background:#eee3d7;border:1px solid #e4d5c7;border-radius:12px;width:min(100%,350px)}
 .plot-tile{position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1;border-radius:7px;color:#64462f;font-weight:900}
@@ -272,48 +259,12 @@ button.garden-item:hover{transform:translateY(-3px);border-color:#cda574}
 .plot-legend i{width:12px;height:12px;border:1px solid #84634734;border-radius:4px}
 .garden-note,.garden-source{font-size:.88rem;margin-top:10px}
 .garden-source a{text-decoration:underline;text-underline-offset:2px;color:var(--purple)}
-.grow-steps{padding-left:22px;margin:8px 0;color:var(--muted)}
-.grow-steps li+li{margin-top:7px}
-.garden-subhead{margin-top:12px}
 .fertilizers{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .fertilizers article{background:#fcf2e3;border:1px solid var(--line);padding:11px;border-radius:11px}
 .fertilizers p{font-size:.89rem;margin-top:4px}
 @media (prefers-reduced-motion:reduce){button.garden-item:hover{transform:none}}
 .motion-paused button.garden-item:hover{transform:none}
 
-/* Voyage atlas and field references */
-.atlas-shell{border:1px solid var(--line);border-radius:18px;background:#fff;padding:14px;box-shadow:var(--shadow)}
-.atlas-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.atlas-filter{margin-right:0;max-width:275px}
-.atlas-columns{display:grid;grid-template-columns: minmax(0,1.22fr) minmax(0,.88fr);gap:13px;align-items:start}
-.voyage-chart{position:relative;isolation:isolate;overflow:hidden;min-height:290px;aspect-ratio:1.55;border-radius:14px;
-   background:radial-gradient(ellipse at 68% 23%,#f8e9c7 0%,transparent 62%),radial-gradient(ellipse at 36% 63%,#ead6b7 10%,#f6e9d4 72%);
-   border:1px solid #dcbf97;box-shadow:inset 0 0 38px #ad814233}
-.voyage-chart.taffeh-t31{background:radial-gradient(ellipse at 72% 24%,#f7ddc7,transparent 58%),radial-gradient(ellipse at 40% 74%,#ead5bc,#fbefd8 75%)}
-.voyage-chart.season-of-snowfall-h84{background:radial-gradient(ellipse at 63% 28%,#fbf8ec,transparent 64%),radial-gradient(ellipse at 40% 72%,#dfe8df,#f7edda 80%)}
-.voyage-chart::before,.voyage-chart::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background-image:
-   radial-gradient(circle,#fff6cba8 1px,transparent 2.2px),radial-gradient(circle,#ba946897 1px,transparent 1.8px),radial-gradient(circle,#faead7c2 .7px,transparent 1.3px);
-   background-size:98px 87px,71px 105px,55px 69px;background-position:11px 20px,21px 38px,36px 13px}
-.voyage-chart::after{mask-image:linear-gradient(140deg,transparent 12%,#000 46%,transparent 85%);transform:translate(12px,15px);animation:chart-glow 7s ease-in-out infinite alternate}
-.chart-orbit{position:absolute;inset:19% 11% 22% 12%;border:1px dashed #ae875879;border-radius:50%;transform:rotate(-17deg);pointer-events:none}
-.chart-orbit::after{content:"";position:absolute;inset:11% -4%;border:1px solid #b79a6829;border-radius:50%}
-.voyage-pin,.voyage-faded{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%)}
-.voyage-pin{display:grid;place-items:center;width:37px;height:37px;padding:0;border-radius:50%;border:1px solid #c9a477;background:#fff8e9;color:#654326;font-size:.68rem;font-weight:800;box-shadow:0 2px 6px #89653e2b;transition:scale .22s cubic-bezier(.16,1,.3,1),box-shadow .22s,border-color .22s}
-.voyage-pin[aria-pressed=true]{background:#f1d5aa;color:#573921;border-color:#af7546;box-shadow:0 0 0 3px #c79a5e55,0 2px 8px #9f74532c;z-index:1;scale:1.12}
-.voyage-pin:hover{scale:1.14;border-color:#ffe9b7;z-index:2}
-.voyage-faded{color:#ae926d88;font-size:1.45rem}
-@keyframes chart-glow{from{opacity:.16}to{opacity:.72}}
-.atlas-matches{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.atlas-matches button{font-size:.82rem;border:1px solid var(--line);border-radius:9px;padding:5px 8px;background:#fff}
-.atlas-matches button[aria-pressed=true]{background:#f3e1c7;color:#69482d;font-weight:800}
-.atlas-list{padding:0 3px}
-.atlas-list .line{padding:7px;min-height:40px;border-radius:7px}
-.atlas-list .line[aria-pressed=true]{background:#f5e8d3}
-.atlas-list .line small{color:var(--muted);margin-left:auto;text-align:right}
-.atlas-list-icon{width:24px;text-align:center;flex:none}
-.atlas-detail{background:linear-gradient(135deg,#fff,#fff9ef)}
-.atlas-detail h2{margin:5px 0}
-.atlas-detail h3{margin-top:11px;font-size:1.05rem}
 .voyage-unlock{margin-top:9px}
 .voyage-tiers{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .voyage-tiers span{background:#efe1ca;color:#664528;font-size:.81rem;font-weight:800;border-radius:99px;padding:4px 8px}
@@ -323,14 +274,6 @@ button.garden-item:hover{transform:translateY(-3px);border-color:#cda574}
 .entry-reference{padding:10px 12px;margin:12px 0;border-radius:11px;background:#fcf1e1;border:1px solid var(--line);font-size:.91rem}
 .entry-reference h3{font-size:1rem;margin-bottom:4px}
 .entry-reference ul{padding-left:18px;margin:0}
-.motion-paused .voyage-pin{scale:1}
-@media (prefers-reduced-motion:reduce){.voyage-pin{scale:1}}
-@media (max-width:760px){
-  .atlas-columns{grid-template-columns:1fr}
-  .atlas-filter{max-width:none}
-  .voyage-chart{min-height:225px}
-  .voyage-pin{width:31px;height:31px}
-}
 
 /* Warm fieldbook finish and embedded boards */
 .rail{border-right:1px solid var(--line);box-shadow:5px 0 22px #79552a08}
@@ -344,7 +287,6 @@ button.garden-item:hover{transform:translateY(-3px);border-color:#cda574}
 .plot-tile .art-fallback{font-size:.83rem;font-weight:800}
 .motion-toggle{width:auto;min-width:50px;padding:0 8px;font-weight:800}
 .sparkle-burst span{width:12px;height:12px;background:currentColor;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
-.atlas-list-icon{width:48px;color:#765030;background:#f4e6ce;border-radius:6px;padding:2px 3px;font-size:.7rem;font-weight:800}
 main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;padding:14px clamp(12px,1.6vw,22px) 20px}
 .shop-board-heading{display:flex;justify-content:space-between;align-items:end;gap:8px;margin-bottom:10px}
 .shop-board-heading h1{font-size:clamp(1.6rem,3vw,2.25rem);line-height:1.08;letter-spacing:-.025em}
@@ -401,32 +343,12 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .dex-creature-link{display:flex;align-items:center;gap:7px;text-align:left;border:0;background:transparent;padding:0;color:#6b482a;font-weight:800}
 .dex-creature-link:hover{text-decoration:underline}
 
-/* Voyage chart and landing plan */
-.voyage-chart-frame{border-radius:13px;overflow:hidden;border:1px solid #d6ba92;background:#f8edd9}
-.chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;background:#faefdc;border-bottom:1px solid #e6d3b3;font-family:var(--display)}
-.chart-toolbar .segments button{min-height:31px;padding:4px 8px}
-.chart-toolbar .segments button:disabled{opacity:.52;cursor:default}
-.chart-viewport{overflow:auto;max-height:min(65vh,490px);overscroll-behavior:contain}
-.voyage-chart.illustrated-chart{width:var(--map-width,100%);min-height:0;max-width:none;aspect-ratio:1.55;border:0;border-radius:0;box-shadow:inset 0 0 60px #a37a4237}
-.illustrated-chart>img{position:absolute;width:37%;height:64%;top:17%;left:33%;object-fit:contain;opacity:.27;filter:sepia(.14);mix-blend-mode:multiply;pointer-events:none}
-.illustrated-chart .chart-orbit{inset:23% 10% 18% 9%;transform:rotate(-13deg);box-shadow:0 0 16px #fdf2d9}
-.illustrated-chart .chart-orbit::after{inset:11% 1%;transform:rotate(21deg);border-color:#b28d564a}
-.illustrated-chart .voyage-pin{width:39px;height:39px;overflow:visible}
-.illustrated-chart .voyage-pin img{height:81%;width:81%;object-fit:contain;filter:drop-shadow(0 2px 2px #7557374a)}
-.illustrated-chart .voyage-pin[aria-pressed=true]{z-index:3}
-.pin-name{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;line-height:1;background:#fff9ea;border:1px solid #d4ae7c;border-radius:6px;color:#5a3b24;padding:4px 6px;font-size:.68rem;pointer-events:none}
-.pin-order{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;min-width:17px;height:17px;border-radius:50%;background:#a36c41;color:#fff8ee;border:1px solid #ffe6c4;font-size:.64rem;line-height:1}
-.route-lines{position:absolute;inset:0;pointer-events:none}
-.route-lines i{position:absolute;height:0;border-top:2px dashed #946131;transform-origin:left center}
 .voyage-route{margin-top:12px}
 .route-add{margin-top:9px}
 .voyage-route ol{padding-left:23px;margin:6px 0 0;font-size:.9rem}
 .voyage-route li{position:relative;padding:6px 62px 6px 0;border-top:1px solid #ece0ca}
 .voyage-route li small{display:block;color:var(--muted)}
 .route-remove{position:absolute;right:0;top:6px;border:1px solid var(--line);background:#fffaf0;border-radius:7px;font-size:.72rem;padding:3px 6px}
-.atlas-encounters{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fcf4e7}
-.atlas-encounters h3{margin-bottom:3px}
-.atlas-encounters button{display:block;margin-top:5px;font-size:.85rem}
 @media (max-width:760px){
   .dex-shelves{grid-template-columns:repeat(auto-fit,minmax(121px,1fr))}
   .illustrated-chart .voyage-pin{width:29px;height:29px}
@@ -525,3 +447,51 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 @media(max-width:680px){
   .craft-recipe{grid-template-columns:minmax(0,1fr);contain-intrinsic-size:auto 302px}
 }
+
+.garden-search,.atlas-search{max-width:690px}
+.garden-search .inline-search,.atlas-search .inline-search{margin:0}
+.garden-search input,.atlas-search input{width:100%;min-width:0}
+.garden-jump{display:flex;flex-wrap:wrap;gap:7px 17px;margin:9px 0 17px}
+.garden-jump button{font-weight:750;color:#795331;text-decoration:underline;text-underline-offset:3px}
+.garden-section{margin:18px 0 26px}
+.garden-section h2{scroll-margin-top:12px}
+.garden-section .result-meta,.garden-section .garden-note{margin-top:4px}
+.garden-combinations{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,276px),1fr));gap:10px;align-items:start}
+.garden-combo{padding:13px;background:#fffcf6;min-width:0}
+.garden-combo h3{margin:3px 0 7px;font-size:1.16rem}
+.garden-combo details{border-top:1px solid var(--line);margin-top:10px;padding-top:7px}
+.garden-combo summary,.garden-fertilizers summary{cursor:pointer;font-weight:750;color:#6f4a2d}
+.garden-cross{display:grid;grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr) max-content minmax(0,1fr);align-items:stretch;gap:4px}
+.garden-cross>span:not(.garden-item){align-self:center;color:#8b6543;font-size:.95rem}
+.garden-cross .garden-item{font-size:.76rem;overflow-wrap:anywhere;padding:4px;line-height:1.2}
+.garden-cross .garden-art{height:51px}
+.garden-cross .garden-item:last-child{border-color:#b8c5a5;background:#f8fbf2}
+.garden-combo .plot{width:min(100%,190px)}
+.garden-outcomes{grid-template-columns:repeat(auto-fill,minmax(min(100%,107px),1fr));margin-bottom:0}
+.garden-pagination{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:10px 0}
+.garden-pagination .button{min-height:36px;padding:4px 8px;font-size:.8rem}
+.garden-pagination [aria-current=page]{background:#f2dbb9;color:#543a23;border-color:#cba87d}
+.garden-pagination button:disabled{opacity:.52;cursor:default}
+.garden-fertilizers .fertilizers{margin-top:10px}
+.atlas-card-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:9px;list-style:none;padding:0;margin:0}
+.atlas-card{width:100%;height:100%;display:grid;grid-template-columns:76px minmax(0,1fr) 12px;gap:10px;align-items:center;text-align:left;background:#fffcf6;border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 3px 10px #69432113;transition:border-color .2s,background .2s}
+.atlas-card:hover{border-color:#caa475;background:#fff8e9}
+.atlas-card-copy strong,.atlas-card-copy small{display:block;overflow-wrap:anywhere}
+.atlas-card-copy strong{font-family:var(--display);line-height:1.2}
+.atlas-card-copy small{font-size:.76rem;color:var(--muted);margin-top:4px;line-height:1.3}
+.atlas-card-arrow{color:#8e6039;font-weight:800;font-size:1.18rem}
+.islet-art{position:relative;display:block;width:76px;aspect-ratio:1.16;background:radial-gradient(ellipse at 42% 42%,#faf2d5,#e8d2b2);border:1px solid #e4d1b3;border-radius:10px;isolation:isolate;overflow:hidden}
+.islet-art.season-of-snowfall-h84{background:radial-gradient(ellipse at 38% 42%,#fbfaf0,#dce8df)}
+.islet-art.taffeh-t31{background:radial-gradient(ellipse at 38% 42%,#fff5dc,#ecd3ce)}
+.islet-art.encounters{background:radial-gradient(ellipse at 38% 42%,#fff4e0,#e5ddd1)}
+.islet-orbit{position:absolute;inset:23% 4%;border:1px dashed #99744e83;border-radius:50%;transform:rotate(-20deg)}
+.islet-planet,.islet-feature{position:absolute;display:grid;place-items:center}
+.islet-planet{inset:11% 22% 13% 8%}
+.islet-feature{inset:42% 2% 2% 48%;filter:drop-shadow(0 2px 3px #714b3459)}
+.islet-planet img,.islet-feature img{width:100%;height:100%;min-height:0;object-fit:contain}
+.atlas-detail{margin-top:10px;background:linear-gradient(135deg,#fff,#fff9ef)}
+.atlas-detail-header{display:flex;align-items:center;gap:14px}
+.atlas-detail-header .islet-art{width:clamp(75px,14vw,132px);flex:none}
+.atlas-detail h1{font-size:clamp(1.35rem,4vw,2.4rem);line-height:1.13;margin:2px 0 6px}
+.atlas-loot{border-top:1px solid var(--line);margin-top:12px;padding-top:9px}
+.atlas-loot .garden-gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,107px),1fr))}
