@@ -7,18 +7,29 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-API = "https://gameta.gg/petit-planet/api"
+SITE = "https://gameta.gg/petit-planet"
+USER_AGENT = "StarseaFieldbook/1.0"
 SERVERS = ("us", "eu", "asia", "cht")
 CROPS = (30215, 120027, 120082)
 DETAIL_LIMIT = 6
 PRICE_LIMIT = 1_000_000_000
 
 
+def read_json(url):
+    request = Request(url, headers={"User-Agent": USER_AGENT})
+    with urlopen(request, timeout=16) as response:
+        return json.load(response)
+
+
+def market_item_names():
+    catalog = read_json(f"{SITE}/data/planets/en.json")
+    return {item: data[0] for item, data in catalog["items"].items()
+            if isinstance(data, list) and data and isinstance(data[0], str) and data[0]}
+
+
 def load_board(kind, server, item=None):
     query = f"server={server}" + (f"&id={item}" if item is not None else "")
-    request = Request(f"{API}/{kind}?{query}", headers={"User-Agent": "StarseaFieldbook/1.0"})
-    with urlopen(request, timeout=16) as response:
-        payload = json.load(response)
+    payload = read_json(f"{SITE}/api/{kind}?{query}")
     if payload.get("server", server) != server or (item is not None and payload.get("id") != item):
         raise ValueError(f"{kind} returned a different server or item for {server}")
     return payload
@@ -111,6 +122,7 @@ def main():
     kinds = ("planets/glenn", "planets/market", "trading/offers", "trading/requests")
     snapshot = {"updated": date.isoformat(timespec="seconds"), "glenn": {}, "market": {}, "trade": {}}
     with ThreadPoolExecutor(max_workers=3) as pool:
+        names_job = pool.submit(market_item_names)
         jobs = {(kind, server): pool.submit(load_board, kind, server)
                 for kind in kinds for server in SERVERS}
         details = []
@@ -140,6 +152,13 @@ def main():
             item, rows = job.result()
             if rows is not None:
                 target[item] = rows
+        try:
+            snapshot["itemNames"] = names_job.result()
+        except (URLError, TimeoutError, ValueError, KeyError) as error:
+            if not previous.get("itemNames"):
+                raise
+            print(f"Using previous item names: {error}")
+            snapshot["itemNames"] = previous["itemNames"]
     output.write_text(json.dumps(snapshot, ensure_ascii=True, separators=(",", ":")) + "\n",
                       encoding="utf-8")
 

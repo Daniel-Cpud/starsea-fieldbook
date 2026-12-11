@@ -1,9 +1,9 @@
 "use strict";
 
 const marketBoards = {
-  market: { title:"Greenmarket prices", url:"https://gameta.gg/petit-planet/greenmarket/" },
-  shops: { title:"Glenn’s Goods Today", url:"https://gameta.gg/petit-planet/glenns-goods/" },
-  trading: { title:"Trading", url:"https://gameta.gg/petit-planet/trading/" }
+  market: { title:"Greenmarket prices", icon:"forage.30215", url:"https://gameta.gg/petit-planet/greenmarket/" },
+  shops: { title:"Glenn’s Goods Today", art:"art/market-glenn.png", url:"https://gameta.gg/petit-planet/glenns-goods/" },
+  trading: { title:"Trading", art:"art/market-rack.png", url:"https://gameta.gg/petit-planet/trading/" }
 };
 const marketServers = [["us","America"],["eu","Europe"],["asia","Asia"],["cht","TW, HK, MO"]];
 const marketCrops = ["forage.30215","forage.120027","forage.120082"];
@@ -31,6 +31,38 @@ function marketCatalogEntry(item) {
   return catalogMarketIds.get(Number(item));
 }
 
+function marketItemName(item, entry) {
+  return nameOf(entry) || marketData?.itemNames[item] || "Name unavailable";
+}
+
+function marketItemArt(item, entry, eager = false) {
+  const vendorArt = Number.isSafeInteger(item) && item > 0
+    ? `https://gameta.gg/petit-planet/_ipx/w_96&f_png/planets/i/${item}.webp` : "";
+  const catalogArt = entry && gamePng(entry);
+  const primary = catalogArt || vendorArt;
+  const altArt = catalogArt && vendorArt ? ` data-market-art-backup="${escape(vendorArt)}"` : "";
+  return `<span class="market-art mint" aria-hidden="true">
+    <span class="art-fallback">Art unavailable</span>${primary ? `<img src="${escape(primary)}" alt="" ${eager ? "" : 'loading="lazy"'}
+      decoding="async" referrerpolicy="no-referrer"${altArt}>` : ""}</span>`;
+}
+
+function marketHeaderArt(key, id, entry) {
+  if (id) return marketItemArt(marketGameId(id),entry,true);
+  const board = marketBoards[key];
+  return `<span class="market-art market-board-art butter" aria-hidden="true">${board.art
+    ? `<img src="${board.art}" alt="" decoding="async">` : pngMarkup(board.icon)}</span>`;
+}
+
+function marketHeading(key) {
+  const board = marketBoards[key];
+  const id = state.marketItem;
+  const item = marketGameId(id);
+  const entry = byId.get(id) || marketCatalogEntry(item);
+  const title = !id ? board.title : entry || marketData ? marketItemName(item,entry) : "Market item";
+  return `${marketHeaderArt(key,id,entry)}<div>${id ? `<p class="eyebrow">${board.title}</p>` : ""}
+    <h1>${escape(title)}</h1>${id && title === "Name unavailable" ? `<p class="market-item-note">Catalog ID ${escape(item)}</p>` : ""}</div>`;
+}
+
 function marketDataFresh() {
   return marketData && Date.now() - Date.parse(marketData.updated) <= 2 * 60 * 60 * 1000;
 }
@@ -39,7 +71,7 @@ async function fetchMarketData(url) {
   const response = await fetch(url,{ signal:AbortSignal.timeout(5500) });
   if (!response.ok) throw new Error("Market snapshot unavailable");
   const data = await response.json();
-  if (!Number.isFinite(Date.parse(data.updated)) || !data.glenn || !data.market || !data.trade) {
+  if (!Number.isFinite(Date.parse(data.updated)) || !data.glenn || !data.market || !data.trade || !data.itemNames) {
     throw new Error("Market snapshot is invalid");
   }
   return data;
@@ -105,10 +137,8 @@ function marketBoardView(key) {
   const board = marketBoards[key];
   const {query,mode} = boardFilters[key];
   const id = state.marketItem;
-  const entry = byId.get(id) || marketCatalogEntry(id);
-  const title = id ? nameOf(entry) || `Item ${id}` : board.title;
   const activity = key === "market" ? "Share a planet on Gameta" : key === "shops" ? "Share shop stock on Gameta" : "Post or sign in on Gameta";
-  return `<header class="shop-board-heading"><div>${id ? `<p class="eyebrow">${board.title}</p>` : ""}<h1>${escape(title)}</h1></div>
+  return `<header class="shop-board-heading"><div class="market-heading" id="market-heading">${marketHeading(key)}</div>
     <div class="market-board-tools">
       ${id ? `<a class="button outline" data-view="${key}" href="${viewHash(key)}">Browse all items</a>` : ""}
       <a href="${board.url}" target="_blank" rel="noopener noreferrer">${activity}</a>
@@ -149,6 +179,9 @@ function loadNativeMarket() {
     if (!results.isConnected) return;
     updateMarketRefreshTime();
     if (prior !== marketData.updated || !results.hasAttribute("data-loaded")) {
+      if (state.marketItem && !byId.has(state.marketItem)) {
+        $("#market-heading").innerHTML = marketHeading(state.view);
+      }
       paintMarketResults();
       results.setAttribute("data-loaded","");
     }
@@ -171,8 +204,8 @@ document.addEventListener("visibilitychange",() => {
 function marketOpenLink(key, item, entry) {
   const id = entry?.id || String(item);
   return `<a class="market-row-title" href="${viewHash(key,id)}" data-view="${key}" data-market-item="${escape(id)}">
-    ${entry ? `<span class="mini-art mint">${imageFor(entry)}</span>` : ""}
-    <strong>${escape(nameOf(entry) || `Item ${item}`)}</strong></a>`;
+    ${marketItemArt(Number(item),entry)}
+    <strong>${escape(marketItemName(item,entry))}</strong></a>`;
 }
 
 function marketRow(key, item, price, count) {
@@ -194,7 +227,10 @@ function marketInventory(key, server) {
 function marketStockRows(key, server, query = "") {
   const region = marketInventory(key,server);
   const items = Object.entries(region?.items || {});
-  return items.filter(([id]) => matchesWords(`${nameOf(marketCatalogEntry(id)) || ""} ${allNames.get(marketCatalogEntry(id)?.id) || ""} ${id}`,query))
+  return items.filter(([id]) => {
+    const entry = marketCatalogEntry(id);
+    return matchesWords(`${marketItemName(id,entry)} ${marketData.itemNames[id] || ""} ${allNames.get(entry?.id) || ""} ${id}`,query);
+  })
     .sort((a,b) => b[1][1] - a[1][1]);
 }
 
@@ -236,21 +272,28 @@ function marketItemReport(key, id, server) {
 
 function wantedItem(id, quantity) {
   const entry = marketCatalogEntry(id);
-  const label = `${escape(nameOf(entry) || `Item ${id}`)} ×${fmt(quantity)}`;
-  return entry ? `<button class="text-btn" data-open="${escape(entry.id)}">${label}</button>` : label;
+  const label = `<strong>${escape(marketItemName(id,entry))}</strong><small>×${fmt(quantity)}</small>`;
+  const content = `${marketItemArt(Number(id),entry)}<span>${label}</span>`;
+  return entry ? `<button class="market-request-item" type="button" data-open="${escape(entry.id)}">${content}</button>`
+    : `<span class="market-request-item">${content}</span>`;
 }
 
 function tradingRequestRows(server, query) {
+  const searchable = (id) => {
+    const entry = marketCatalogEntry(id);
+    return `${marketItemName(id,entry)} ${marketData.itemNames[id] || ""} ${allNames.get(entry?.id) || ""} ${id}`;
+  };
   return (marketData.trade[server]?.requests || []).filter(({want,give}) =>
-    matchesWords([...want.map(([id]) => allNames.get(marketCatalogEntry(id)?.id) || id),
-      allNames.get(marketCatalogEntry(give.id)?.id) || give.kind].join(" "),query));
+    matchesWords([...want.map(([id]) => searchable(id)),give.id ? searchable(give.id) : give.kind].join(" "),query));
 }
 
 function tradingRequestRow({want,give,uid}) {
-  const wanted = want.map(([id,qty]) => wantedItem(id,qty)).join(", ");
+  const wanted = want.map(([id,qty]) => wantedItem(id,qty)).join("");
   const reward = give.kind === "dough" ? priceMarkup(fmt(give.n))
     : give.kind === "item" ? wantedItem(give.id,give.n) : "Open to offers";
-  return `<li><span><strong>Wants</strong> ${wanted}<br><span class="market-row-facts">Offers ${reward}</span></span>
+  return `<li class="market-request-row"><div class="market-request-groups">
+    <div><small>Wants</small><div>${wanted}</div></div>
+    <div><small>Offers</small><div>${reward}</div></div></div>
     ${uid ? marketCodeButton(String(uid),"Player UID") : ""}</li>`;
 }
 
@@ -339,7 +382,7 @@ function loadMarketSlide() {
     if (!marketDataFresh()) { slide.innerHTML = "<p>Waiting for a fresh snapshot.</p>"; return; }
     const key = currentMarketSlide(), server = boardFilters[key].server;
     if (key === "market") { slide.innerHTML = marketCropView(server); return; }
-    const rows = marketStockRows(key,server).filter(([id]) => marketCatalogEntry(id));
+    const rows = marketStockRows(key,server);
     const first = Math.floor(Math.random() * Math.max(1,rows.length - 4));
     slide.innerHTML = rows.length ? `<ul class="native-market-list">${rows.slice(first,first + 5)
       .map(([id,facts]) => marketRow(key,id,...facts)).join("")}</ul>` : "<p>No current reports for this server.</p>";

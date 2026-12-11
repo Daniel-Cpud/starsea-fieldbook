@@ -456,7 +456,13 @@ $("#entry-dialog").addEventListener("close", () => {
   activeEntry = null;
 });
 document.addEventListener("error", (event) => {
-  if (event.target instanceof HTMLImageElement) event.target.hidden = true;
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement)) return;
+  if (image.dataset.marketArtBackup) {
+    const backup = image.dataset.marketArtBackup;
+    delete image.dataset.marketArtBackup;
+    image.src = backup;
+  } else image.hidden = true;
 }, true);
 document.addEventListener("submit", (event) => {
   if (event.target.id === "global-search") {

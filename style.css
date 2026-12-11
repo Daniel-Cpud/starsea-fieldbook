@@ -537,3 +537,29 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
   .kitchen-price-options{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kitchen-price-options>div{grid-column:1/-1}
 }
+
+.market-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.market-heading h1{overflow-wrap:anywhere}
+.market-art{position:relative;display:grid;place-items:center;isolation:isolate;width:76px;height:76px;flex:none;border-radius:13px;border:1px solid #e6d6bc;background:#faf0df}
+.market-art img{position:absolute;inset:7%;width:86%;height:86%;object-fit:contain;filter:drop-shadow(0 3px 4px #69432127)}
+.market-heading .market-art{width:91px;height:91px}
+.market-heading .market-board-art{width:68px;height:68px}
+.market-row-title{gap:12px;flex:1}
+.market-row-title strong{font-family:var(--display);font-size:clamp(1rem,2vw,1.19rem);line-height:1.18}
+.native-market-list li{padding:9px 0}
+.market-row-facts>.game-price{font-size:.96rem}
+.market-row-facts .game-price img{width:23px;height:23px}
+.market-request-groups{display:flex;flex-wrap:wrap;gap:8px 18px;min-width:0}
+.market-request-groups>div>small{display:block;color:var(--muted);font-weight:750;margin-bottom:3px}
+.market-request-groups>div>div{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.market-request-item{display:flex;align-items:center;gap:7px;min-width:0;padding:3px 6px 3px 3px;background:#fff9ee;border:1px solid var(--line);border-radius:8px;text-align:left;line-height:1.15}
+.market-request-item strong,.market-request-item small{display:block}
+.market-request-item .market-art{width:48px;height:48px;border-radius:7px}
+button.market-request-item:hover{background:#f8ecd5}
+@media(max-width:440px){
+  .market-art{width:64px;height:64px}
+  .market-heading .market-art{width:72px;height:72px}
+  .market-heading .market-board-art{width:55px;height:55px}
+  .market-row-title{gap:8px}
+  .native-market-list li:not(.market-request-row) .market-row-facts{flex-direction:column;align-items:flex-end;text-align:right}
+}
