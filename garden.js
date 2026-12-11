@@ -186,14 +186,3 @@ function handleGardenButton(button) {
     notify("Cross loaded");
   }
 }
-
-function shopsView() {
-  return `<header class="shop-board-heading"><div><h1>Daily shops</h1>
-    <p>Pick your server, find an item, and copy its Star Code.</p></div><small>Live board by Gameta</small></header>
-    <div class="market-frame" id="glenn-board">
-      <iframe title="Glenn’s Goods today · Gameta" src="https://gameta.gg/petit-planet/glenns-goods/"
-        sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write"
-        referrerpolicy="no-referrer"></iframe>
-    </div>
-    <details class="panel market-extra shop-extra"><summary>Shop catalog</summary>${shopIndex()}</details>`;
-}

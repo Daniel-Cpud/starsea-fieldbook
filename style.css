@@ -103,7 +103,6 @@ main{width:min(1460px,100%);margin:0 auto;padding:26px clamp(18px,3vw,42px) 25px
 .filters-row{margin-top:11px;display:flex;gap:8px;align-items:center}
 .inline-search{width:min(395px,100%);margin-right:auto;min-width:0}
 .result-meta{color:var(--muted);font-size:.86rem;margin:10px 0;scroll-margin-top:12px}
-.pagination{display:flex;align-items:center;justify-content:center;gap:16px;margin:24px 0 6px;color:var(--muted)}
 .empty{padding:32px;text-align:center}
 .empty>span{display:block;font-size:2rem;color:#9669cc}
 .empty p{margin:6px 0 14px;color:var(--muted)}
@@ -113,11 +112,7 @@ main{width:min(1460px,100%);margin:0 auto;padding:26px clamp(18px,3vw,42px) 25px
 .panel-title h2,.panel>h2{font-size:1.55rem;letter-spacing:-.02em;line-height:1.12}
 .panel-title p{margin-top:4px;font-size:.91rem}
 .lozenge{background:var(--lavender);border-radius:99px;color:#765136;padding:4px 10px;white-space:nowrap}
-.tasks label,.line,.craft-line{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #f0e2cf}
-.tasks input{width:18px;height:18px;accent-color:#69459c;flex:none}
-.tasks strong,.tasks small{display:block}
-.tasks small{color:var(--muted);font-size:.86rem}
-.tasks input:checked+span strong{color:#557258;text-decoration:line-through}
+.line,.craft-line{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #f0e2cf}
 .line{width:100%;border:0;border-top:1px solid #f0e2cf;background:#fff;text-align:left}
 .line:hover,.text-btn:hover{color:#915831}
 .line span:last-child{margin-left:auto;color:var(--muted);font-size:.87rem}
@@ -128,15 +123,8 @@ main{width:min(1460px,100%);margin:0 auto;padding:26px clamp(18px,3vw,42px) 25px
 .craft-grid{margin-top:0}
 .craft-line>span:first-child,.craft-line>button:first-child{margin-right:auto}
 .text-btn{background:none;border:none;color:#825432;text-decoration:underline;text-underline-offset:2px;padding:0;text-align:left;font-weight:700}
-.market-grid{margin-top:14px}
-.market-grid form label,.recipe form label{display:grid;gap:4px;font-size:.87rem;font-weight:800}
-.market-grid form input,.recipe form input{border:1px solid var(--line);min-height:42px;border-radius:10px;width:100%;padding:6px 10px;background:#fdf7eb}
-.market-inputs,.market-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.market-totals{grid-template-columns:repeat(2,minmax(0,1fr))}
-.market-totals div,.delta{background:#f4e6d1;padding:9px 12px;border-radius:9px}
-.market-totals strong,.market-totals small{display:block}
-.reference,.delta{margin-top:10px;font-size:.9rem}
-.delta{background:#e4f4e7;color:#335d3c!important;font-weight:800}
+.recipe form label{display:grid;gap:4px;font-size:.87rem;font-weight:800}
+.recipe form input{border:1px solid var(--line);min-height:42px;border-radius:10px;width:100%;padding:6px 10px;background:#fdf7eb}
 dialog{border:1px solid #dec1a1;border-radius:18px;padding:0;width:min(600px,calc(100% - 26px));max-height:calc(100dvh - 40px);color:var(--ink);box-shadow:0 20px 82px #4b322b73}
 dialog::backdrop{background:#59423669;backdrop-filter:blur(4px)}
 .entry-banner{height:195px;background-image:radial-gradient(ellipse,#fff9,transparent 70%)}
@@ -191,7 +179,7 @@ footer{padding:7px clamp(18px,3vw,42px) 17px;color:var(--muted);font-size:.79rem
   .quick strong{font-size:.9rem}
   .quick small{font-size:.75rem}
   .cards,.featured-cards{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
-  .two-col,.market-grid{grid-template-columns:1fr}
+  .two-col{grid-template-columns:1fr}
   .filters-row{flex-wrap:wrap}
   .inline-search{width:100%}
   .panel{padding:15px}
@@ -212,11 +200,10 @@ footer{padding:7px clamp(18px,3vw,42px) 17px;color:var(--muted);font-size:.79rem
 .sparkle-burst span{position:absolute;left:-.5em;top:-.75em}
 .rail nav a{transition:background .22s,color .22s,transform .28s cubic-bezier(.16,1,.3,1)}
 .rail nav a span,.quick-icon,.card-art img,.entry-banner img{transition:transform .35s cubic-bezier(.17,.8,.24,1.35)}
-.chips button,.segments button,.tasks input,.pagination button{transition:transform .23s cubic-bezier(.16,1,.3,1),background .18s,color .18s}
+.chips button,.segments button{transition:transform .23s cubic-bezier(.16,1,.3,1),background .18s,color .18s}
 .quick:active,.button:not(:disabled):active,.chips button:active,.segments button:active{transform:scale(.94)}
 .rail nav a[aria-current] span{animation:icon-land .42s cubic-bezier(.2,.8,.25,1.4)}
 .entry-banner img{animation:icon-land .46s cubic-bezier(.2,.8,.25,1.4)}
-.tasks input:checked{animation:icon-land .36s cubic-bezier(.2,.8,.25,1.4)}
 .hero-landscape{animation:island-drift 16s ease-in-out infinite alternate}
 .stardust i{animation:twinkle 5.2s ease-in-out var(--phase) infinite}
 .brand-mark{animation:icon-land .60s cubic-bezier(.2,.8,.25,1.4)}
@@ -335,14 +322,6 @@ button.garden-item:hover{transform:translateY(-3px);border-color:#cda574}
 .gift-display{display:grid;grid-template-columns:minmax(90px,130px) 1fr;gap:12px;align-items:start}
 .gift-profile .garden-art{height:83px}
 .gift-display .garden-gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr))}
-.shop-index{margin-top:15px}
-.stock-list{display:grid;gap:5px}
-.stock-row{display:grid;grid-template-columns:42px minmax(0,1fr) max-content;gap:9px;align-items:center;padding:8px 9px;border:1px solid var(--line);border-radius:10px}
-.stock-row:nth-child(even){background:#fdf6e9}
-.stock-row h3{font-size:1rem}
-.stock-row p{font-size:.83rem}
-.stock-row>b{color:#825737;font-size:.9rem;text-align:right}
-.stock-more{margin-top:12px}
 .entry-reference{padding:10px 12px;margin:12px 0;border-radius:11px;background:#fcf1e1;border:1px solid var(--line);font-size:.91rem}
 .entry-reference h3{font-size:1rem;margin-bottom:4px}
 .entry-reference ul{padding-left:18px;margin:0}
@@ -353,8 +332,6 @@ button.garden-item:hover{transform:translateY(-3px);border-color:#cda574}
   .atlas-filter{max-width:none}
   .voyage-chart{min-height:225px}
   .voyage-pin{width:31px;height:31px}
-  .stock-row{grid-template-columns:36px minmax(0,1fr)}
-  .stock-row>b{grid-column:2;text-align:left}
 }
 
 /* Warm fieldbook finish and embedded boards */
@@ -370,16 +347,7 @@ button.garden-item:hover{transform:translateY(-3px);border-color:#cda574}
 .motion-toggle{width:auto;min-width:50px;padding:0 8px;font-weight:800}
 .sparkle-burst span{width:12px;height:12px;background:currentColor;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
 .atlas-list-icon{width:48px;color:#765030;background:#f4e6ce;border-radius:6px;padding:2px 3px;font-size:.7rem;font-weight:800}
-.official-market{display:flex;align-items:center;gap:18px;padding:24px}
-.official-market-art{display:grid;place-items:center;flex:none;width:84px;aspect-ratio:1;border-radius:20px;background:#f4e3bf}
-.official-market-art img{width:63%;height:63%;object-fit:contain;filter:drop-shadow(0 3px 4px #76522b35)}
-.official-market h2{font-size:clamp(1.65rem,3vw,2.1rem);margin-bottom:3px}
-.official-market .button{margin-top:13px}
-.market-extra{margin-top:14px;padding:0}
-.market-extra summary{padding:12px 16px;cursor:pointer;font-family:var(--display);font-weight:700}
-.market-extra-body{padding:0 16px 16px}
-.shop-extra .shop-index{margin-top:0}
-main[data-view=shops]{width:100%;padding:14px clamp(12px,1.6vw,22px) 20px}
+main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;padding:14px clamp(12px,1.6vw,22px) 20px}
 .shop-board-heading{display:flex;justify-content:space-between;align-items:end;gap:8px;margin-bottom:10px}
 .shop-board-heading h1{font-size:clamp(1.6rem,3vw,2.25rem);line-height:1.08;letter-spacing:-.025em}
 .shop-board-heading p{color:var(--muted);font-size:.9rem;margin-top:3px}
@@ -392,8 +360,6 @@ main[data-view=shops]{width:100%;padding:14px clamp(12px,1.6vw,22px) 20px}
   .nav-art img{width:16px;height:16px}
   .quick-icon img{width:25px;height:25px}
   .voyage-pin{font-size:.61rem}
-  .official-market{gap:10px;padding:15px}
-  .official-market-art{width:55px;border-radius:12px}
   .shop-board-heading{align-items:start;flex-direction:column;gap:4px}
   .market-frame iframe{height:max(520px,calc(100dvh - 212px))}
 }
@@ -456,3 +422,22 @@ main[data-view=shops]{width:100%;padding:14px clamp(12px,1.6vw,22px) 20px}
   .illustrated-chart .voyage-pin{width:29px;height:29px}
   .pin-name{font-size:.59rem}
 }
+
+/* Omnidex prices and market-source shortcuts */
+.card{display:grid;grid-template-rows:1fr auto}
+.card-open{height:auto}
+#results .card{content-visibility:auto;contain-intrinsic-size:auto 194px}
+.card-meta{display:flex;align-items:center;gap:6px;min-height:17px}
+.card-meta>small{font-size:.7rem;font-weight:800;min-width:2em;color:#896a4d}
+.game-price{display:inline-flex;align-items:center;gap:4px;line-height:1.2;font-weight:800;color:#67492b;vertical-align:middle}
+.game-price img{width:17px;height:17px;object-fit:contain;flex:none}
+.source-badge{align-self:start;justify-self:start;display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:.73rem;color:#315b3b;background:#e8f4e3;border:1px solid #c5dfbd;border-radius:99px;margin:0 10px 8px;padding:3px 7px;line-height:1.25}
+.source-badge span{width:7px;height:7px;border-radius:50%;background:#609a66;box-shadow:0 0 6px #609a6688;flex:none}
+.source-badge:hover{background:#d6edcf}
+.has-market-source .card-art{box-shadow:inset 0 0 0 1px #83b98591,inset 0 0 19px #8ec68b57}
+.market-item-prompt{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:8px}
+.market-item-prompt p{margin:0}
+.market-item-prompt .button{min-height:31px;padding:5px 9px}
+.crafting-list{margin:10px 0;padding:0}
+.crafting-list summary{cursor:pointer;padding:9px 13px;font-family:var(--display);font-weight:700}
+.crafting-list-body{padding:0 13px 10px}

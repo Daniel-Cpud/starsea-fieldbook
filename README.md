@@ -4,12 +4,11 @@ Open **index.html** in a browser. Keep the files together in this folder. The ap
 
 If you received the ZIP, extract the whole folder first. Open **index.html** from the extracted folder. The pause button beside the language menu controls animations. The app also follows your system’s reduced-motion preference.
 
-- **Omnidex** groups entries into shelves such as fish, bugs, shore creatures, crops, flowers, recipes, and furniture. The catch guide offers habitat, location, season, in-game time, and weather filters, plus card and table views. Search works with item names across 15 languages.
+- **Omnidex** opens on Fish and shows one searchable category at a time without pagination. Creature shelves offer habitat, location, season, in-game time, and weather filters, plus card and table views. Cards show documented buy and sell prices, with the game's Dough icon. The Recipes shelf includes your crafting list.
 - **Garden lab** shows 49 documented flower crosses, 93 illustrated flower variants, step-by-step routes, and planting patterns. All 144 crop grades across 16 crops have bundled PNG thumbnails, including 64 Radiant Crowns.
 - **Starsea atlas** shows 44 islets and encounters on zoomable zone charts, searchable by name, type, creature, material, or neighbor. Open a destination for its recorded unlock, tier odds, and finds. Add destinations to a local voyage plan to see landing order and the estimated Star Anchors needed.
-- **Daily planner** uses your device date for its checklist. It also shows recorded neighbor birthdays and gift preferences and combines the materials for recipes added to your crafting list.
-- **Greenmarket** opens HoYoverse’s official Starmigo Market in its own tab for account sign-in. Expand the harvest calculator to compare two prices you enter.
-- **Daily shops** loads Gameta’s live Glenn’s Goods board directly in a full-width panel. Choose the same server as your game and use the listed Star Code in-game. Below the live board, expand the shop catalog for 1,338 documented shop entries with recorded prices, rotation rules, and unlock levels.
+- **Neighbor gifts** shows recorded birthdays and gifts in its own tab.
+- **Greenmarket prices**, **Glenn’s Goods Today**, and **Trading** display the dedicated live Gameta pages in the Fieldbook. Green Omnidex badges identify documented market or shop sources. Open a badge and copy the item name for the live board search. Stock changes throughout the day.
 
 ## Catalog and refresh
 
@@ -23,6 +22,6 @@ python .\refresh-catalog.py
 
 The script makes one export request per run with a 15-second network timeout. Reload the page when it finishes. If the request fails, the previous snapshot stays in place. The app has no background API polling.
 
-Garden cross and crop tables are bundled in `garden-data.js` from the Miracle Parade `flower-breeding`, `farming`, and `crop-grades` datasets. Voyage layouts and store listings are bundled in `field-data.js` from `islets` and `shops`. These supplemental snapshots are independent of the catalog refresh. Account-backed in-game collection data requires an official integration that is currently unavailable to this app.
+Garden cross and crop tables are bundled in `garden-data.js` from the Miracle Parade `flower-breeding`, `farming`, and `crop-grades` datasets. Voyage layouts and documented market sources are bundled in `field-data.js` from `islets`, `shops`, and `greenmarket-crops`. These supplemental snapshots are independent of the catalog refresh. Account-backed in-game collection data requires an official integration that is currently unavailable to this app.
 
 Catalog and icon source [Miracle Parade](https://miracleparade.com). Petit Planet and its game artwork belong to HoYoverse. The Fieldbook layout and cover illustration are original fan work.

@@ -15,7 +15,60 @@ function readVoyageRoute() {
     return [];
   }
 }
-const stock = { vendor: "", query: "", limit: 18 };
+const marketBoards = {
+  market: { title: "Greenmarket prices", url: "https://gameta.gg/petit-planet/greenmarket/" },
+  shops: { title: "Glenn’s Goods Today", url: "https://gameta.gg/petit-planet/glenns-goods/" },
+  trading: { title: "Trading", url: "https://gameta.gg/petit-planet/trading/" }
+};
+const documentedMarkets = new Set(referenceData.greenmarketCrops);
+const shopSources = new Map();
+for (const offer of referenceData.shops) {
+  if (!offer.ref) continue;
+  if (!shopSources.has(offer.ref)) shopSources.set(offer.ref, []);
+  shopSources.get(offer.ref).push(offer);
+}
+
+function marketHint(entry) {
+  if (documentedMarkets.has(entry.id)) return { board: "market", label: "Greenmarket crop" };
+  if (shopSources.get(entry.id)?.some((offer) => offer.vendor === "Glenn’s Goods")) {
+    return { board: "shops", label: "Glenn’s Goods source" };
+  }
+  return null;
+}
+
+function marketShortcut(entry) {
+  const hint = marketHint(entry);
+  return hint ? `<a class="source-badge" href="${viewHash(hint.board,entry.id)}" data-view="${hint.board}" data-market-item="${escape(entry.id)}">
+    <span aria-hidden="true"></span>${hint.label}</a>` : "";
+}
+
+function priceMarkup(amount, currency = "Dough") {
+  return `<span class="game-price">${currency === "Dough" ? pngMarkup("currency.200002") : ""}<span>${escape(amount)} ${escape(currency)}</span></span>`;
+}
+
+function marketBoardView(key) {
+  const board = marketBoards[key];
+  const entry = byId.get(state.marketItem);
+  const itemName = entry?.name?.eng || nameOf(entry);
+  return `<header class="shop-board-heading"><div><h1>${board.title}</h1>
+    ${entry ? `<div class="market-item-prompt"><span class="mini-art mint">${imageFor(entry)}</span>
+      <p>Search the board for <strong>${escape(itemName)}</strong></p><button class="button outline" data-copy-market="${escape(itemName)}">Copy item name</button></div>` : ""}
+    </div><small>Live board by Gameta</small></header>
+    <div class="market-frame" id="gameta-board">
+      <iframe title="${board.title} · Gameta" src="${board.url}"
+        sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write"
+        referrerpolicy="no-referrer"></iframe>
+    </div>`;
+}
+
+async function copyMarketItem(name) {
+  try {
+    await navigator.clipboard.writeText(name);
+    notify("Item name copied");
+  } catch {
+    notify("Select the item name above the board to copy it.");
+  }
+}
 let giftNeighbor = "";
 let fieldTimer;
 
@@ -213,48 +266,13 @@ function giftFinder() {
   </section>`;
 }
 
-function shopIndex() {
-  const vendors = [...new Set(referenceData.shops.map((row) => row.vendor))];
-  return `<section class="shop-index market-extra-body" aria-label="Reference shop listings">
-    <div class="filters-row"><label class="inline-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Search shop catalog</span>
-      <input type="search" id="stock-query" value="${escape(stock.query)}" placeholder="Try Star Anchor or flooring"></label>
-      <label class="select"><span class="sr-only">Filter by store</span><select id="stock-vendor">
-        ${gardenOptions([["","All stores"],...vendors.map((vendor) => [vendor,vendor])],stock.vendor)}</select></label>
-    </div>
-    <div id="stock-results">${shopResults()}</div>
-    <p class="garden-source"><a href="https://miracleparade.com/data/shops" target="_blank" rel="noopener noreferrer">Miracle Parade shop data</a></p>
-  </section>`;
-}
-
-function stockPrice(row) {
-  return Number.isFinite(row.price) ? (row.price === 0 ? "Free" : [fmt(row.price),row.currency].filter(Boolean).join(" ")) : "Price unrecorded";
-}
-
-function shopResults() {
-  const rows = referenceData.shops.filter((row) => (!stock.vendor || row.vendor === stock.vendor)
-    && matchesWords([row.name,row.vendor,row.group,row.currency,row.ref && allNames.get(row.ref)].join(" "),stock.query));
-  return `<p class="result-meta" role="status">${fmt(rows.length)} shop ${rows.length === 1 ? "listing" : "listings"}</p>
-    <div class="stock-list">${rows.slice(0,stock.limit).map((row) => {
-      const entry = byId.get(row.ref);
-      const image = entry ? imageFor(entry) : '<span class="art-fallback" aria-hidden="true">Stock</span>';
-      const label = escape(entry ? nameOf(entry) : row.name);
-      const details = [row.level && `Shop level ${row.level}`, row.limit && `Limit ${row.limit}`, row.restocks]
-        .filter(Boolean).map(escape).join(" · ");
-      return `<article class="stock-row"><span class="mini-art lilac" aria-hidden="true">${image}</span>
-        <div><h3>${entry ? `<button class="text-btn" data-open="${escape(entry.id)}">${label}</button>` : label}</h3>
-        <p>${escape(row.vendor)}${details ? ` · ${details}` : ""}</p></div><b>${escape(stockPrice(row))}</b></article>`;
-    }).join("")}</div>
-    ${rows.length > stock.limit ? '<button class="button outline stock-more" data-stock-more>Show more listings</button>' : ""}
-    ${!rows.length ? '<p>Try a different search or store.</p>' : ""}`;
-}
-
 function entryReferences(entry) {
-  const offers = referenceData.shops.filter((row) => row.ref === entry.id);
+  const offers = shopSources.get(entry.id) || [];
   const islands = referenceData.zones.flatMap((zone) => zone.islets).filter((islet) =>
     [islet.creatures,islet.specialties,islet.neighbor].some((refs) => refs?.includes(entry.id)));
   const recipients = entries.filter((neighbor) => neighbor.kind === "neighbor" && neighbor.lovedGifts?.some((ref) => ref.id === entry.id));
   return `${offers.length ? `<section class="entry-reference"><h3>Shop sources</h3><ul>${offers.map((offer) =>
-    `<li><strong>${escape(offer.vendor)}</strong> · ${escape(stockPrice(offer))}${offer.restocks ? ` · ${escape(offer.restocks)}` : ""}</li>`).join("")}</ul></section>` : ""}
+    `<li><strong>${escape(offer.vendor)}</strong> · ${Number.isFinite(offer.price) ? (offer.price ? priceMarkup(fmt(offer.price),offer.currency) : "Free") : "Price unrecorded"}${offer.restocks ? ` · ${escape(offer.restocks)}` : ""}</li>`).join("")}</ul></section>` : ""}
   ${islands.length ? `<section class="entry-reference"><h3>Found on these islets</h3><button class="button outline" data-atlas-find="${escape(entry.id)}">Find on Starsea atlas</button><ul>${islands.map((islet) =>
     `<li><button class="text-btn" data-atlas-entry="${escape(islet.entry)}">${escape(islet.islet)}</button> · ${escape(islet.galaxy)}</li>`).join("")}</ul></section>` : ""}
   ${recipients.length ? `<section class="entry-reference"><h3>Loved by</h3><p>${recipients.map((neighbor) => refHtml(neighbor)).join(" · ")}</p></section>` : ""}`;
@@ -297,13 +315,7 @@ function handleFieldClick(button) {
     $(".route-add")?.focus({preventScroll:true});
     notify(added ? "Islet added to voyage" : "Islet removed from voyage");
   }
-  if (button.hasAttribute("data-stock-more")) {
-    const previous = stock.limit;
-    stock.limit += 18;
-    $("#stock-results").innerHTML = shopResults();
-    document.querySelectorAll(".stock-row")[previous]?.scrollIntoView({ block:"nearest" });
-    $("#stock-results [data-stock-more]")?.focus({ preventScroll:true });
-  }
+
 }
 
 function handleFieldInput(input) {
@@ -315,15 +327,7 @@ function handleFieldInput(input) {
       if (content) updateAtlasBody();
     }, 140);
   }
-  if (input.id === "stock-query") {
-    stock.query = input.value;
-    stock.limit = 18;
-    clearTimeout(fieldTimer);
-    fieldTimer = setTimeout(() => {
-      const content = $("#stock-results");
-      if (content) content.innerHTML = shopResults();
-    }, 140);
-  }
+
 }
 
 function handleFieldChange(input) {
@@ -337,9 +341,5 @@ function handleFieldChange(input) {
     $("#gift-neighbor").focus({ preventScroll:true });
     reveal(document.querySelectorAll(".gift-display .garden-item"),{ gap:18,distance:7 });
   }
-  if (input.id === "stock-vendor") {
-    stock.vendor = input.value;
-    stock.limit = 18;
-    $("#stock-results").innerHTML = shopResults();
-  }
+
 }

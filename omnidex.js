@@ -8,7 +8,7 @@ const shelves = [
   ["clothing", "Clothing", "clothing.60204"], ["neighbor", "Neighbors", "neighbor.3"],
   ["other", "Other finds", "planetoid.hexia"]
 ];
-const creatureShelves = new Set(["creatures", "fish", "bug", "shore"]);
+const creatureShelves = new Set(["fish", "bug", "shore"]);
 const catchFilters = { region: "", habitat: "", season: "", time: "", weather: "" };
 let dexLayout = "cards";
 const habitatNames = {
@@ -33,8 +33,6 @@ function dexShelf(entry) {
 }
 
 function dexScope() {
-  if (!state.kind) return entries;
-  if (state.kind === "creatures") return entries.filter((entry) => entry.kind === "critter");
   return entries.filter((entry) => dexShelf(entry) === state.kind);
 }
 
@@ -95,7 +93,7 @@ function dexCards(rows) {
     return `<tr><th scope="row"><button class="dex-creature-link" data-open="${escape(entry.id)}"><span class="mini-art mint">${imageFor(entry)}</span>
       <span>${escape(nameOf(entry))}<small>${escape(facts.location)}</small></span></button></th>
       <td>${escape(facts.habitat)}</td><td>${escape(facts.time)}</td><td>${escape(facts.season)}<small>${escape(facts.weather)}</small></td>
-      <td>${Number.isFinite(entry.sellPrice) ? fmt(entry.sellPrice) + " Dough" : "Unrecorded"}</td></tr>`;
+      <td>${Number.isFinite(entry.sellPrice) ? priceMarkup(fmt(entry.sellPrice)) : "Unrecorded"}</td></tr>`;
   }).join("")}</tbody></table></div>`;
 }
 
@@ -107,6 +105,5 @@ function dexFilterChanged(input) {
   const key = input.id.slice(4);
   if (!input.id.startsWith("dex-") || !Object.hasOwn(catchFilters, key)) return;
   catchFilters[key] = input.value;
-  state.page = 1;
   renderResults(true);
 }

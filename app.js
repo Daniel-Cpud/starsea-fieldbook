@@ -14,28 +14,17 @@ const groups = {
   banner: ["Starsea Calls", "lilac"], "furniture-set": ["Furniture sets", "lilac"],
   "outfit-set": ["Outfit sets", "rose"], guide: ["Guides", "blue"]
 };
-const counts = new Map();
-for (const entry of entries) counts.set(entry.kind, (counts.get(entry.kind) || 0) + 1);
 const tabs = [
   ["home", "Overview", "planetoid.hexia"], ["catalog", "Omnidex", "critter.41001"],
   ["garden", "Garden lab", "crop.30220"], ["atlas", "Starsea atlas", "planetoid.tafa"],
-  ["planner", "Daily planner", "recipe.111101"], ["market", "Greenmarket", "forage.30161"],
-  ["shops", "Daily shops", "neighbor.3"]
+  ["gifts", "Neighbor gifts", "neighbor.12"], ["market", "Greenmarket prices", "currency.200002"],
+  ["shops", "Glenn’s Goods Today", "neighbor.3"], ["trading", "Trading", "forage.30161"]
 ];
 const locales = {
   eng: "English", ita: "Italiano", jpn: "日本語", spa: "Español", fra: "Français", deu: "Deutsch",
   por: "Português", chs: "简体中文", cht: "繁體中文", kor: "한국어", ind: "Indonesia",
   rus: "Русский", tha: "ไทย", tur: "Türkçe", vie: "Tiếng Việt"
 };
-const tasks = [
-  ["market", "Check Greenmarket prices", "Compare prices before selling crops."],
-  ["harvest", "Harvest and water crops", "Get your garden ready for the next harvest."],
-  ["orders", "Fill StarDash orders", "Check which orders you can fill from storage."],
-  ["shop", "Visit Glenn’s Goods", "Browse today's stock."],
-  ["gifts", "Visit your neighbors", "Check birthdays and bring a favorite gift."],
-  ["explore", "Explore the Starsea", "Look for creatures and materials you still need."]
-];
-const marketUrl = "https://act.hoyoverse.com/planet/event/e20261204market-r3pqf8/index.html?game_biz=hyg_global&hyl_presentation_style=fullscreen&hyl_auth_required=true&hyl_hide_status_bar=true&mode=fullscreen&win_mode=fullscreen";
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const motionAllowed = () => !reduceMotion.matches && !state.motionPaused;
 
@@ -80,16 +69,16 @@ function getSaved() {
 }
 const saved = getSaved();
 const state = {
-  view: "home", kind: "", category: "", query: "", sort: "index", page: 1,
-  locale: locales[saved.locale] ? saved.locale : "eng", month: new Date().getMonth(),
+  view: "home", kind: "fish", category: "", query: "", sort: "index", marketItem: "",
+  locale: locales[saved.locale] ? saved.locale : "eng",
   motionPaused: saved.motionPaused === true,
-  daily: saved.daily || {}, basket: saved.basket || {}, market: saved.market || {}
+  basket: saved.basket || {}
 };
 function persist() {
   try {
     localStorage.setItem("starsea-fieldbook-v1", JSON.stringify({
       locale: state.locale, motionPaused: state.motionPaused,
-      daily: state.daily, basket: state.basket, market: state.market
+      basket: state.basket
     }));
   } catch { notify("Browser storage is unavailable. Changes last for this session."); }
 }
@@ -139,27 +128,33 @@ function imageFor(entry, eager = false, fallbackLabel = "Artwork unavailable") {
 function card(entry, eager = false) {
   const [label, tint] = group(entry.kind);
   const category = entry.kind === "critter" ? dexHabitat(entry) : entry.subCategory || entry.category || label;
-  const price = entry.sellPrice ?? entry.buyPrice;
-  return `<article class="card">
+  const offer = shopSources.get(entry.id)?.find((item) => Number.isFinite(item.price));
+  const buy = entry.buyPrice ?? entry.shopPrice ?? offer?.price;
+  const currency = Number.isFinite(entry.buyPrice ?? entry.shopPrice) ? "Dough" : offer?.currency || "Dough";
+  const shortcut = marketShortcut(entry);
+  return `<article class="card ${shortcut ? "has-market-source" : ""}">
     <button class="card-open" data-open="${escape(entry.id)}">
       <span class="card-art ${tint}">${imageFor(entry, eager)}</span>
       <span class="card-text"><span class="card-kind">${escape(human(category))}</span>
       <strong>${escape(nameOf(entry))}</strong>
-      <span class="card-meta">${Number.isFinite(price) ? `${fmt(price)} Dough` : escape(label)}</span>
+      ${Number.isFinite(entry.sellPrice) ? `<span class="card-meta"><small>Sell</small>${priceMarkup(fmt(entry.sellPrice))}</span>` : ""}
+      ${Number.isFinite(buy) ? `<span class="card-meta"><small>Buy</small>${buy === 0 ? '<span>Free</span>' : priceMarkup(fmt(buy),currency)}</span>` : ""}
       ${entry.kind === "critter" ? `<small class="dex-card-region">${escape(dexFact(entry,"Distribution"))}</small>` : ""}</span>
     </button>
+    ${shortcut}
   </article>`;
 }
-function navigate(view, { kind = "", query = "", scroll = true } = {}) {
+
+function navigate(view, { kind = "fish", query = "", scroll = true, marketItem = "" } = {}) {
   const changedView = state.view !== view;
   state.view = view;
   state.kind = kind;
+  state.marketItem = byId.has(marketItem) && marketBoards[view] ? marketItem : "";
   state.query = query;
   state.category = "";
   state.sort = "index";
-  state.page = 1;
   if (view === "catalog") resetCatchFilters();
-  const hash = viewHash(view);
+  const hash = viewHash(view,state.marketItem);
   if (location.hash !== hash && !(view === "catalog" && location.hash === "#catalog")) history.pushState({ view }, "", hash);
   render(changedView);
   if (scroll) {
@@ -170,8 +165,8 @@ function navigate(view, { kind = "", query = "", scroll = true } = {}) {
 function renderNav() {
   const nav = $("#nav");
   if (!nav.children.length) {
-    nav.innerHTML = `<p>EXPLORE</p>` + tabs.slice(0, 4).map(navLink).join("")
-      + `<p>YOUR FIELDKIT</p>` + tabs.slice(4).map(navLink).join("");
+    nav.innerHTML = `<p>EXPLORE</p>` + tabs.slice(0, 5).map(navLink).join("")
+      + `<p>MARKET BOARDS</p>` + tabs.slice(5).map(navLink).join("");
   }
   for (const link of nav.querySelectorAll("a")) {
     if (link.dataset.view === state.view) link.setAttribute("aria-current", "page");
@@ -179,7 +174,10 @@ function renderNav() {
   }
   $("#view-title").textContent = tabs.find(([key]) => key === state.view)[1];
 }
-function viewHash(view) { return view === "catalog" ? "#omnidex" : `#${view}`; }
+function viewHash(view, item = "") {
+  const key = view === "catalog" ? "omnidex" : view;
+  return `#${key}${item ? "/" + encodeURIComponent(item) : ""}`;
+}
 function navLink([key, label, icon]) {
   return `<a href="${viewHash(key)}" data-view="${key}" ${key === state.view ? 'aria-current="page"' : ""}><span class="nav-art" aria-hidden="true">${pngMarkup(icon)}</span>${label}</a>`;
 }
@@ -202,7 +200,7 @@ function home() {
   <div class="quick-grid">
     ${quick("atlas", "planetoid.tafa", "Starsea atlas", "Find islets, creatures, and materials", "lilac")}
     ${quick("garden", "crop.30220", "Garden lab", "Plan flower crosses and crop layouts", "mint")}
-    ${quick("shops", "neighbor.3", "Daily shops", "Browse stock on visiting planets", "butter")}
+    ${quick("shops", "neighbor.3", "Glenn’s Goods Today", "Browse stock on visiting planets", "butter")}
   </div>
   <section class="featured">
     <div class="section-head"><div><p class="eyebrow">FROM THE OMNIDEX</p><h2>First discoveries</h2></div>
@@ -222,10 +220,8 @@ function catalogView() {
   for (const entry of entries) familyCounts.set(dexShelf(entry), (familyCounts.get(dexShelf(entry)) || 0) + 1);
   const categoryOptions = [...new Set(scope.map((entry) => entry.subCategory || entry.category).filter(Boolean))]
     .sort((a, b) => human(a).localeCompare(human(b)));
-  return `${heading("EXPLORER’S REFERENCE", "Omnidex", "Look up what to catch, grow, gather, and craft across the Starsea.")}
+  return `${heading("EXPLORER’S REFERENCE", "Omnidex", "Choose a category to see its items and documented prices.")}
     <section class="dex-shelves" aria-label="Omnidex shelves">
-      <button data-kind="" aria-pressed="${!state.kind}"><strong>All entries</strong><small>${fmt(entries.length)}</small></button>
-      <button data-kind="creatures" aria-pressed="${state.kind === "creatures"}"><strong>Catch guide</strong><small>${fmt(counts.get("critter"))} creatures</small></button>
       ${shelves.filter(([key]) => familyCounts.has(key)).map(([key,label,art]) =>
         `<button data-kind="${key}" aria-pressed="${state.kind === key}"><span class="shelf-art" aria-hidden="true">${pngMarkup(art)}</span>
         <span><strong>${label}</strong><small>${fmt(familyCounts.get(key))}</small></span></button>`).join("")}
@@ -246,6 +242,7 @@ function catalogView() {
       </div>
       ${isCreature ? dexCatchControls(scope) : ""}
     </div>
+    ${state.kind === "recipe" ? craftingList() : ""}
     <div id="results"></div>`;
 }
 function renderResults(animate = false) {
@@ -256,31 +253,18 @@ function renderResults(animate = false) {
   if (state.sort === "name") filtered.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   if (state.sort === "price") filtered.sort((a, b) => (b.sellPrice ?? -1) - (a.sellPrice ?? -1));
   if (state.sort === "rarity") filtered.sort((a, b) => (b.rarity ?? -1) - (a.rarity ?? -1));
-  const pageSize = 24;
-  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  state.page = Math.min(state.page, pages);
-  const start = (state.page - 1) * pageSize;
-  const end = Math.min(start + pageSize, filtered.length);
-  $("#results").innerHTML = filtered.length ? `<div class="result-meta" role="status">Showing ${fmt(start + 1)}–${fmt(end)} of ${fmt(filtered.length)} entries</div>
-    ${dexCards(filtered.slice(start, end))}
-    ${pages > 1 ? `<div class="pagination"><button class="button outline" data-page="${state.page - 1}" ${state.page === 1 ? "disabled" : ""}>Previous</button>
-    <span>Page ${state.page} of ${pages}</span>
-    <button class="button outline" data-page="${state.page + 1}" ${state.page === pages ? "disabled" : ""}>Next</button></div>` : ""}`
-    : `<div class="empty"><h2>No discoveries found</h2>
-      <p>Try a different search or category.</p>
-      <button class="button outline" data-view="catalog">Browse all entries</button></div>`;
-  if (animate) reveal($("#results").querySelectorAll(".card, .empty"), { duration: 305, gap: 23, distance: 9 });
+  const shelfLabel = shelves.find(([key]) => key === state.kind)?.[1] || "Entries";
+  $("#results").innerHTML = filtered.length ? `<div class="result-meta" role="status">${fmt(filtered.length)} entries · ${shelfLabel}</div>
+    ${dexCards(filtered)}`
+    : `<div class="empty"><h2>No matches in ${shelfLabel}</h2><p>Try a different search or category.</p></div>`;
+  if (animate) reveal([...$("#results").querySelectorAll(".card, .empty")].slice(0,12), { duration: 305, gap: 23, distance: 9 });
 }
 
-function localDay() {
-  const today = new Date();
-  return [today.getFullYear(), today.getMonth() + 1, today.getDate()].join("-");
+function neighborGiftsView() {
+  return `${heading("NEIGHBORS", "Neighbor gifts", "Find illustrated gift preferences and birthdays.")}<div class="gifts-page">${giftFinder()}</div>`;
 }
-function planner() {
-  const today = localDay();
-  const checked = state.daily[today] || [];
-  const birthdays = entries.filter((entry) => entry.kind === "neighbor" && entry.birthday?.month === state.month + 1)
-    .sort((a, b) => a.birthday.day - b.birthday.day);
+
+function craftingList() {
   const recipes = Object.entries(state.basket).filter(([id]) => byId.get(id)?.materials?.length);
   const ingredients = new Map();
   for (const [id, batches] of recipes) {
@@ -290,54 +274,13 @@ function planner() {
       ingredients.set(key, { material, qty: (old?.qty || 0) + (material.qty || 1) * batches });
     }
   }
-  return `${heading("YOUR FIELDKIT", "Daily planner", "Keep a list for today, check birthdays, and plan your next craft.")}
-    <div class="two-col">
-      <section class="panel"><div class="panel-title"><div><h2>Today’s checklist</h2><p>${escape(new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(new Date()))} · Device date</p></div><b class="lozenge">${checked.length} / ${tasks.length}</b></div>
-      <div class="tasks">${tasks.map(([key, title, text]) => `<label><input type="checkbox" data-task="${key}" ${checked.includes(key) ? "checked" : ""}><span><strong>${title}</strong><small>${text}</small></span></label>`).join("")}</div></section>
-      <section class="panel"><div class="panel-title"><div><h2>Neighbor birthdays</h2><p>Open a neighbor to see their known gifts.</p></div>
-        <label class="select"><span class="sr-only">Birthday month</span><select id="birth-month">${Array.from({ length: 12 }, (_, month) => `<option value="${month}" ${month === state.month ? "selected" : ""}>${monthName(month)}</option>`).join("")}</select></label></div>
-        ${birthdays.length ? `<div class="birthday-list">${birthdays.map((entry) => `<button class="line" data-open="${escape(entry.id)}"><span class="mini-art butter">${imageFor(entry)}</span><strong>${escape(nameOf(entry))}</strong><span>${monthName(state.month)} ${entry.birthday.day}</span></button>`).join("")}</div>` : "<p class='muted'>No birthdays recorded this month.</p>"}
-      </section>
-      ${giftFinder()}
-      <section class="panel span-two"><div class="panel-title"><div><h2>Crafting list</h2><p>Ingredient totals for the recipe batches you add.</p></div><button class="button outline" data-kind-link="recipe">Find recipes</button></div>
+  return `<details class="panel crafting-list" ${state.craftOpen ? "open" : ""}>
+      <summary>Crafting list${recipes.length ? ` · ${recipes.length} recipes` : ""}</summary>
+      <div class="crafting-list-body">
       ${recipes.length ? `<div class="two-col craft-grid"><div><h3>Recipes</h3>${recipes.map(([id, n]) => `<div class="craft-line"><button class="text-btn" data-open="${escape(id)}">${escape(nameOf(byId.get(id)))}</button><span>× ${n}</span><button class="text-btn" data-remove-recipe="${escape(id)}" aria-label="Remove ${escape(nameOf(byId.get(id)))}">×</button></div>`).join("")}</div>
       <div><h3>Materials</h3>${[...ingredients.values()].map(({ material, qty }) => `<div class="craft-line"><span>${materialHtml(material)}</span><strong>× ${fmt(qty)}</strong></div>`).join("")}</div></div>` : "<p class='muted'>Open a recipe and add it to your crafting list.</p>"}
-      </section>
-    </div>`;
-}
-
-function market() {
-  const crops = Object.values(gardenData.cropGrades).flat().map((row) => byId.get(row.ref))
-    .filter(Boolean).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
-  return `${heading("CROP SALES", "Greenmarket", "Check current crop prices on HoYoverse’s official market.")}
-    <section class="panel official-market">
-      <div class="official-market-art" aria-hidden="true">${pngMarkup("crop.30220")}</div>
-      <div><h2>Starmigo Market</h2><p>Sign in with the HoYoverse account you use for Petit Planet to see live offers and Star Codes.</p>
-        <a class="button gold" href="${escape(marketUrl)}" target="_blank" rel="noopener noreferrer">Open official Starmigo Market</a></div>
-    </section>
-    <details class="panel market-grid market-extra">
-      <summary>Harvest calculator</summary>
-      <div class="market-extra-body">
-        <form id="market-form">
-        <label>Crop<select id="market-crop"><option value="">Choose a crop</option>${crops.map((entry) => `<option value="${escape(entry.id)}"${state.market.crop === entry.id ? " selected" : ""}>${escape(nameOf(entry))}</option>`).join("")}</select></label>
-        <div class="market-inputs">
-        ${[["qty", "Harvest quantity", 1], ["local", "Your price per crop", ""], ["offer", "Other price per crop", ""]].map(([key, label, fallback]) => `<label>${label}<input type="number" min="0" max="1000000" step="1" name="${key}" value="${escape(state.market[key] ?? fallback)}"></label>`).join("")}
-        </div></form>
-        <div id="market-results" aria-live="polite"></div>
       </div>
     </details>`;
-}
-function marketTotals() {
-  const form = $("#market-form");
-  const unit = form.elements.qty.valueAsNumber;
-  const local = form.elements.local.valueAsNumber;
-  const offer = form.elements.offer.valueAsNumber;
-  const reference = byId.get($("#market-crop").value)?.sellPrice;
-  const valid = (value) => Number.isInteger(value) && value >= 0 && value <= 1000000;
-  $("#market-results").innerHTML = `${Number.isFinite(reference) ? `<p class="reference">Catalog sell price · ${fmt(reference)} Dough per crop</p>` : ""}
-    <div class="market-totals"><div><small>Your total</small><strong>${valid(unit) && valid(local) ? fmt(unit * local) + " Dough" : "—"}</strong></div>
-    <div><small>Other total</small><strong>${valid(unit) && valid(offer) ? fmt(unit * offer) + " Dough" : "—"}</strong></div></div>
-    ${valid(unit) && valid(local) && valid(offer) ? `<p class="delta">${local === offer || unit === 0 ? "Both offers pay the same." : `${offer > local ? "Other offer" : "Your offer"} pays ${fmt(unit * Math.abs(offer - local))} Dough more.`}</p>` : ""}`;
 }
 
 function refHtml(ref) {
@@ -389,6 +332,7 @@ function showEntry(id) {
       <ul>${entry.materials.map((material) => `<li>${materialHtml(material)} <strong>× ${escape(material.qty ?? 1)}</strong></li>`).join("")}</ul>
       <form id="add-recipe"><input type="hidden" name="entry" value="${escape(id)}"><label>Batches <input type="number" name="batches" min="1" max="999" value="1" required></label>
       <button class="button primary">Add to crafting list</button></form></section>` : ""}
+    ${marketShortcut(entry)}
     ${entryReferences(entry)}
     ${fields || extras ? `<dl class="facts">${fields}${extras}</dl>` : ""}
     ${typeof entry.notes === "string" ? `<div class="entry-notes">${entry.notes.split(/\n\s*\n/).map((part) => `<p>${escape(part)}</p>`).join("")}</div>` : ""}
@@ -407,17 +351,16 @@ function render(animate = false) {
     main.innerHTML = catalogView();
     renderResults(animate);
   }
-  if (state.view === "planner") main.innerHTML = planner();
+  if (state.view === "gifts") main.innerHTML = neighborGiftsView();
   if (state.view === "garden") main.innerHTML = gardenView();
   if (state.view === "atlas") main.innerHTML = atlasView();
-  if (state.view === "shops") main.innerHTML = shopsView();
-  if (state.view === "market") {
-    main.innerHTML = market();
-    marketTotals();
-  }
+  if (marketBoards[state.view]) main.innerHTML = marketBoardView(state.view);
+  $(".crafting-list")?.addEventListener("toggle", (event) => {
+    state.craftOpen = event.target.open;
+  });
   if (animate) {
     reveal(main.querySelectorAll(
-      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .featured > .section-head, .featured .card, :scope > .two-col > .panel, .atlas-shell, .shop-index"
+      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .featured > .section-head, .featured .card, :scope > .two-col > .panel, .atlas-shell"
     ));
   }
 }
@@ -458,17 +401,19 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest("button, a[data-view]");
   if (!button) return;
   const data = button.dataset;
-  if (data.view) { event.preventDefault(); navigate(data.view); }
+  if (data.view) {
+    event.preventDefault();
+    if (data.marketItem && $("#entry-dialog").open) $("#entry-dialog").close();
+    navigate(data.view, { marketItem: data.marketItem });
+  }
   if ("kind" in data) {
     state.kind = data.kind;
     state.category = "";
     resetCatchFilters();
     if (state.sort === "rarity" && !creatureShelves.has(state.kind)) state.sort = "index";
-    state.page = 1;
     render(true);
     [...document.querySelectorAll("[data-kind]")].find((item) => item.dataset.kind === state.kind)?.focus();
   }
-  if (data.kindLink) navigate("catalog", { kind: data.kindLink });
   if (data.dexLayout) {
     dexLayout = data.dexLayout;
     for (const control of document.querySelectorAll("[data-dex-layout]")) {
@@ -478,15 +423,10 @@ document.addEventListener("click", (event) => {
   }
   if (data.atlasEntry) openAtlasEntry(data.atlasEntry);
   if (data.atlasFind) findInAtlas(data.atlasFind);
-  if (data.page) {
-    state.page = Number(data.page);
-    renderResults(true);
-    $(".result-meta")?.scrollIntoView({ block: "start" });
-    $("#results .card-open, #results .dex-creature-link")?.focus({ preventScroll: true });
-  }
   if (data.open) showEntry(data.open);
   if (state.view === "garden") handleGardenButton(button);
-  if (state.view === "atlas" || state.view === "shops") handleFieldClick(button);
+  if (state.view === "atlas") handleFieldClick(button);
+  if (data.copyMarket) copyMarketItem(data.copyMarket);
   if (data.removeRecipe) {
     delete state.basket[data.removeRecipe];
     persist();
@@ -509,15 +449,19 @@ document.addEventListener("error", (event) => {
 document.addEventListener("submit", (event) => {
   if (event.target.id === "global-search") {
     event.preventDefault();
-    navigate("catalog", { query: $("#global-query").value.trim() });
+    const query = $("#global-query").value.trim();
+    const matching = entries.filter((entry) => matchesWords(allNames.get(entry.id),query));
+    const currentShelf = state.view === "catalog" ? state.kind : "fish";
+    const kind = !query || matching.some((entry) => dexShelf(entry) === currentShelf)
+      ? currentShelf : matching.length ? dexShelf(matching[0]) : currentShelf;
+    navigate("catalog", { kind, query });
   }
-  if (event.target.id === "market-form") event.preventDefault();
   if (event.target.id === "add-recipe") {
     event.preventDefault();
     const { entry, batches } = Object.fromEntries(new FormData(event.target));
     state.basket[entry] = (state.basket[entry] || 0) + Number(batches);
     persist();
-    if (state.view === "planner") render();
+    if (state.view === "catalog" && state.kind === "recipe") { state.craftOpen = true; render(); }
     sparkle(event.submitter, "#8c5cc9");
     notify("Added to your crafting list");
   }
@@ -526,16 +470,10 @@ document.addEventListener("input", (event) => {
   handleFieldInput(event.target);
   if (event.target.id === "catalog-query") {
     state.query = event.target.value;
-    state.page = 1;
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => renderResults(true), 140);
   }
-  if (event.target.closest("#market-form")) {
-    const form = $("#market-form");
-    state.market = { crop: $("#market-crop").value, ...Object.fromEntries(new FormData(form)) };
-    persist();
-    marketTotals();
-  }
+
 });
 document.addEventListener("change", (event) => {
   const input = event.target;
@@ -549,23 +487,9 @@ document.addEventListener("change", (event) => {
   }
   if (input.id === "sort" || input.id === "category") {
     state[input.id] = input.value;
-    state.page = 1;
     renderResults(true);
   }
-  if (input.id === "birth-month") {
-    state.month = Number(input.value);
-    render();
-    $("#birth-month").focus();
-  }
-  if (input.dataset.task) {
-    const key = input.dataset.task;
-    const today = localDay();
-    const checked = state.daily[today] || [];
-    state.daily[today] = input.checked ? [...new Set([...checked, key])] : checked.filter((item) => item !== key);
-    persist();
-    $(".lozenge").textContent = `${state.daily[today].length} / ${tasks.length}`;
-    if (input.checked) sparkle(input, "#8c5cc9");
-  }
+
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "/" && !event.target.matches("input,textarea,select") && !$("#entry-dialog").open) {
@@ -574,9 +498,13 @@ document.addEventListener("keydown", (event) => {
   }
 });
 function syncRoute() {
-  const hash = location.hash.slice(1);
+  let [hash, item = ""] = location.hash.slice(1).split("/");
+  if (hash === "planner") {
+    hash = "gifts";
+    history.replaceState(null, "", "#gifts");
+  }
   const route = hash === "omnidex" ? "catalog" : hash;
-  if (tabs.some(([key]) => key === route)) navigate(route, { scroll: false });
+  if (tabs.some(([key]) => key === route)) navigate(route, { scroll: false, marketItem: item });
   else if (!route && state.view !== "home") navigate("home", { scroll: false });
 }
 window.addEventListener("popstate", syncRoute);
