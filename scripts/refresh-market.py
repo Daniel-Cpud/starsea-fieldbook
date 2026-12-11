@@ -21,9 +21,21 @@ PRICE_LIMIT = 1_000_000_000
 
 
 def read_json(url):
-    request = Request(url, headers={"User-Agent": USER_AGENT})
-    with urlopen(request, timeout=16) as response:
-        return json.load(response)
+    for attempt in range(2):
+        try:
+            request = Request(url, headers={"User-Agent": USER_AGENT})
+            with urlopen(request, timeout=12) as response:
+                return json.load(response)
+        except HTTPError as error:
+            if attempt or error.code not in (429, 500, 502, 503, 504):
+                raise
+            print(f"Retrying {url}: {error}")
+            sleep(5 if error.code == 429 else 1.5)
+        except (URLError, TimeoutError, ValueError) as error:
+            if attempt:
+                raise
+            print(f"Retrying {url}: {error}")
+            sleep(1.5)
 
 
 def market_item_catalog():
