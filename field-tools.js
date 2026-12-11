@@ -118,8 +118,8 @@ function isletDetails(islet) {
       <p>${escape(islet.zone || islet.zoneTitle)}</p></div></header>
     ${islet.unlock ? `<p class="voyage-unlock"><b>Unlock</b> ${escape(islet.unlock)}</p>` : ""}
     ${islet.tiers ? `<div class="voyage-tiers" aria-label="Islet tier odds">${islet.tiers.split("·").map((tier) => `<span>${escape(tier.trim())}</span>`).join("")}</div>` : ""}
-    <button class="button outline route-add" data-route-stop="${escape(islet.entry)}" aria-pressed="${voyage.route.includes(islet.entry)}">
-      ${voyage.route.includes(islet.entry) ? "Remove from voyage" : "Add to voyage"}</button>
+    ${voyage.route.includes(islet.entry)
+      ? `<button class="button outline route-add" data-route-stop="${escape(islet.entry)}">Remove from voyage</button>` : ""}
     ${loot || "<p class='garden-note'>No creatures, specialties, or encounters are documented for this entry.</p>"}
   </article>`;
 }
@@ -156,15 +156,13 @@ function handleFieldClick(button) {
     return;
   }
   const id = button.dataset.routeStop;
-  if (!id) return;
-  voyage.route = voyage.route.filter((stop) => voyageStops.has(stop));
-  const added = !voyage.route.includes(id);
-  voyage.route = added ? [...voyage.route,id] : voyage.route.filter((stop) => stop !== id);
+  if (!id || !voyage.route.includes(id)) return;
+  voyage.route = voyage.route.filter((stop) => stop !== id && voyageStops.has(stop));
   try { localStorage.setItem("starsea-voyage-route", JSON.stringify(voyage.route)); }
   catch { notify("This browser could not save the plan."); }
   $("#atlas-content").innerHTML = atlasContent();
-  ($(".route-add") || $(".voyage-route .route-remove") || $("#atlas-search"))?.focus({preventScroll:true});
-  notify(added ? "Islet added to voyage" : "Islet removed from voyage");
+  ($(".voyage-route .route-remove") || $("#atlas-search") || $("#islet-title"))?.focus({preventScroll:true});
+  notify("Islet removed from voyage");
 }
 
 function handleFieldInput(input) {

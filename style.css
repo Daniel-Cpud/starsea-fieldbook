@@ -391,7 +391,9 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .craft-recipe .craft-requirements{padding:10px 12px;border:1px solid #efdfc6;background:#fbf2e3;border-radius:12px}
 .craft-requirements h3{margin:0 0 3px;font-size:1.02rem}
 .craft-requirements ul{list-style:none;padding:0;margin:0}
-.craft-material-row{display:grid;grid-template-columns:35px minmax(0,1fr) max-content;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #ecddc8}
+.craft-material-row{--material-art-size:clamp(54px,6vw,70px);display:grid;grid-template-columns:var(--material-art-size) minmax(0,1fr) max-content;align-items:center;gap:10px;padding:5px 0;border-top:1px solid #ecddc8}
+.craft-material-row .mini-art{width:var(--material-art-size);height:var(--material-art-size);border-radius:11px}
+.craft-material-row .mini-art img,.kitchen-slot .mini-art img,.ingredient-choice-list .mini-art img{width:86%;height:86%}
 .craft-material-row button{text-align:left;overflow-wrap:anywhere}
 .craft-material-row small{display:flex;align-items:center;gap:3px;color:var(--muted);font-size:.78rem}
 .craft-material-row b{color:#694729}
@@ -410,10 +412,12 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .garden-section{margin:18px 0 26px}
 .garden-section h2{scroll-margin-top:12px}
 .garden-section .result-meta,.garden-section .garden-note{margin-top:4px}
-.garden-combinations{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,276px),1fr));gap:10px;align-items:start}
-.garden-combo{padding:13px;background:#fffcf6;min-width:0}
+.garden-combinations{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,276px),1fr));gap:10px;align-items:stretch}
+.garden-combo{display:flex;flex-direction:column;padding:13px;background:#fffcf6;min-width:0}
 .garden-combo h3{margin:3px 0 7px;font-size:1.16rem}
 .garden-combo details{border-top:1px solid var(--line);margin-top:10px;padding-top:7px}
+.flower-combo .garden-cross{margin-bottom:10px}
+.flower-combo details{margin-top:auto}
 .garden-combo summary,.garden-fertilizers summary{cursor:pointer;font-weight:750;color:#6f4a2d}
 .garden-cross{display:grid;grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr) max-content minmax(0,1fr);align-items:stretch;gap:4px}
 .garden-cross>span:not(.garden-item){align-self:center;color:#8b6543;font-size:.95rem}
@@ -485,17 +489,17 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .kitchen-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .kitchen-row{padding:10px 12px;background:#fffcf5;border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 8px #69432113;content-visibility:auto;contain-intrinsic-size:auto 155px}
 .recipe-overview{display:grid;grid-template-columns:minmax(145px,.95fr) minmax(0,1.9fr) minmax(150px,.89fr);align-items:start;gap:12px}
-.dish-open{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:8px;width:100%;border:0;border-radius:11px;background:none;padding:4px;color:inherit;text-align:left}
+.dish-open{--dish-art-size:clamp(76px,8vw,112px);display:grid;grid-template-columns:var(--dish-art-size) minmax(0,1fr);align-items:center;gap:11px;width:100%;border:0;border-radius:11px;background:none;padding:4px;color:inherit;text-align:left}
 .dish-open:hover{background:#fcf1de}
-.dish-art{width:58px;height:58px;border-radius:9px}
+.dish-art{width:var(--dish-art-size);height:var(--dish-art-size);border-radius:13px}
 .dish-copy{display:grid;gap:3px;line-height:1.18}
 .dish-copy strong{font-family:var(--display);font-size:1.05rem;overflow-wrap:anywhere}
 .dish-type,.dish-copy small{color:#76583c;font-size:.73rem}
 .dish-type{font-weight:750}
 .kitchen-slot-list{display:flex;flex-wrap:wrap;align-items:stretch;gap:5px}
 .kitchen-slot,.ingredient-choice-list button{display:flex;align-items:center;gap:5px;text-align:left;min-width:0;padding:4px 6px;border:1px solid var(--line);border-radius:9px;background:#fffdf9;font-size:.78rem;line-height:1.15;overflow-wrap:anywhere}
-.kitchen-slot{flex:1 1 98px;min-height:44px}
-.kitchen-slot .mini-art,.ingredient-choice-list .mini-art{width:34px;height:34px}
+.kitchen-slot{flex:1 1 142px}
+.kitchen-slot .mini-art,.ingredient-choice-list .mini-art{width:clamp(48px,5.3vw,68px);height:clamp(48px,5.3vw,68px);border-radius:10px}
 .kitchen-slot strong,.kitchen-slot small,.ingredient-choice-list strong,.ingredient-choice-list small{display:block}
 .kitchen-slot small,.ingredient-choice-list small{color:var(--muted);margin:1px 0}
 .kitchen-slot:hover,.kitchen-slot[aria-expanded=true],.ingredient-choice-list button:hover,.ingredient-choice-list button[aria-pressed=true]{background:#f0f3e5;border-color:#aab998}
@@ -515,7 +519,7 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .ingredient-picker h3{margin:0;font-size:1rem}
 .ingredient-picker .inline-search{margin:0 0 7px}
 .ingredient-picker input,.kitchen-filters input{min-width:0;width:100%}
-.ingredient-choice-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr));gap:5px;padding:0;margin:0;list-style:none;max-height:250px;overflow:auto;overscroll-behavior:contain}
+.ingredient-choice-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,172px),1fr));gap:6px;padding:0;margin:0;list-style:none;max-height:min(46dvh,380px);overflow:auto;overscroll-behavior:contain}
 .ingredient-choice-list button{width:100%;height:100%;min-height:44px}
 .kitchen-prices{margin-top:8px;border-top:1px solid #ebddc8;padding-top:6px}
 .kitchen-prices summary{cursor:pointer;color:#76583c;font-size:.8rem;font-weight:700}
