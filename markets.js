@@ -790,8 +790,9 @@ function moveMarketSlide(step) {
 }
 
 async function copyMarketItem(name, kind = "Item name") {
+  const text = kind === "Star Code" ? String(name).replace(/^[A-Z]{2,5}-/, "") : name;
   try {
-    await navigator.clipboard.writeText(name);
+    await navigator.clipboard.writeText(text);
     notify(`${kind} copied`);
   } catch {
     notify("Clipboard access is unavailable in this browser.");
