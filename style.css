@@ -382,3 +382,62 @@ button.garden-item:hover{transform:translateY(-3px);border-color:#cda574}
   .quick-icon img{width:25px;height:25px}
   .voyage-pin{font-size:.61rem}
 }
+
+/* Omnidex shelves and catch guides */
+.dex-shelves{display:grid;grid-template-columns:repeat(auto-fit,minmax(141px,1fr));gap:7px}
+.dex-shelves button{display:flex;align-items:center;text-align:left;gap:7px;border:1px solid var(--line);border-radius:11px;background:#fffcf6;padding:7px 9px;min-height:53px;box-shadow:0 2px 6px #80633209}
+.dex-shelves button:hover{background:#f8edda}
+.dex-shelves button[aria-pressed=true]{background:#e8c99e;border-color:#c49a67;color:#503622}
+.dex-shelves strong,.dex-shelves small{display:block;line-height:1.2}
+.dex-shelves strong{font-family:var(--display);font-size:.96rem}
+.dex-shelves small{font-size:.75rem;color:#76593d;margin-top:3px}
+.shelf-art{display:grid;place-items:center;flex:none;width:31px;height:31px;border-radius:8px;background:#fff9}
+.shelf-art img{width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 2px 2px #70432336)}
+.dex-filters{margin-top:11px}
+.dex-filters .filters-row{margin-top:0}
+.dex-conditions{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:7px;border:1px solid var(--line);border-radius:10px;padding:8px;margin:12px 0 0;background:#fdf8ee}
+.dex-conditions legend{padding:0 6px;color:#745133;font-family:var(--display);font-weight:700}
+.dex-select{display:grid;gap:4px;font-size:.81rem;font-weight:700;min-width:0}
+.dex-select select{appearance:auto;padding-right:4px;font-family:inherit;font-weight:500;min-height:34px}
+.dex-card-region{color:#78583f;font-size:.74rem;line-height:1.25}
+.dex-table-scroll{overflow:auto;border:1px solid var(--line);border-radius:13px;background:#fffdf8}
+.dex-table{border-collapse:collapse;min-width:680px;width:100%;font-size:.87rem}
+.dex-table th,.dex-table td{padding:8px 11px;text-align:left;border-bottom:1px solid #eddfca}
+.dex-table thead{background:#f3e5cd;color:#634729}
+.dex-table tbody tr:nth-child(even){background:#fdf7ec}
+.dex-table tbody tr:last-child>*{border-bottom:0}
+.dex-table small{display:block;font-weight:500;font-size:.76rem;color:#775d43;margin-top:2px}
+.dex-creature-link{display:flex;align-items:center;gap:7px;text-align:left;border:0;background:transparent;padding:0;color:#6b482a;font-weight:800}
+.dex-creature-link:hover{text-decoration:underline}
+
+/* Voyage chart and landing plan */
+.voyage-chart-frame{border-radius:13px;overflow:hidden;border:1px solid #d6ba92;background:#f8edd9}
+.chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;background:#faefdc;border-bottom:1px solid #e6d3b3;font-family:var(--display)}
+.chart-toolbar .segments button{min-height:31px;padding:4px 8px}
+.chart-toolbar .segments button:disabled{opacity:.52;cursor:default}
+.chart-viewport{overflow:auto;max-height:min(65vh,490px);overscroll-behavior:contain}
+.voyage-chart.illustrated-chart{width:var(--map-width,100%);min-height:0;max-width:none;aspect-ratio:1.55;border:0;border-radius:0;box-shadow:inset 0 0 60px #a37a4237}
+.illustrated-chart>img{position:absolute;width:37%;height:64%;top:17%;left:33%;object-fit:contain;opacity:.27;filter:sepia(.14);mix-blend-mode:multiply;pointer-events:none}
+.illustrated-chart .chart-orbit{inset:23% 10% 18% 9%;transform:rotate(-13deg);box-shadow:0 0 16px #fdf2d9}
+.illustrated-chart .chart-orbit::after{inset:11% 1%;transform:rotate(21deg);border-color:#b28d564a}
+.illustrated-chart .voyage-pin{width:39px;height:39px;overflow:visible}
+.illustrated-chart .voyage-pin img{height:81%;width:81%;object-fit:contain;filter:drop-shadow(0 2px 2px #7557374a)}
+.illustrated-chart .voyage-pin[aria-pressed=true]{z-index:3}
+.pin-name{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;line-height:1;background:#fff9ea;border:1px solid #d4ae7c;border-radius:6px;color:#5a3b24;padding:4px 6px;font-size:.68rem;pointer-events:none}
+.pin-order{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;min-width:17px;height:17px;border-radius:50%;background:#a36c41;color:#fff8ee;border:1px solid #ffe6c4;font-size:.64rem;line-height:1}
+.route-lines{position:absolute;inset:0;pointer-events:none}
+.route-lines i{position:absolute;height:0;border-top:2px dashed #946131;transform-origin:left center}
+.voyage-route{margin-top:12px}
+.route-add{margin-top:9px}
+.voyage-route ol{padding-left:23px;margin:6px 0 0;font-size:.9rem}
+.voyage-route li{position:relative;padding:6px 62px 6px 0;border-top:1px solid #ece0ca}
+.voyage-route li small{display:block;color:var(--muted)}
+.route-remove{position:absolute;right:0;top:6px;border:1px solid var(--line);background:#fffaf0;border-radius:7px;font-size:.72rem;padding:3px 6px}
+.atlas-encounters{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fcf4e7}
+.atlas-encounters h3{margin-bottom:3px}
+.atlas-encounters button{display:block;margin-top:5px;font-size:.85rem}
+@media (max-width:760px){
+  .dex-shelves{grid-template-columns:repeat(auto-fit,minmax(121px,1fr))}
+  .illustrated-chart .voyage-pin{width:29px;height:29px}
+  .pin-name{font-size:.59rem}
+}

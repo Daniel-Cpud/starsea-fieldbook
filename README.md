@@ -4,9 +4,9 @@ Open **index.html** in a browser. Keep the files together in this folder. The ap
 
 If you received the ZIP, extract the whole folder first. Open **index.html** from the extracted folder. The pause button beside the language menu controls animations. The app also follows your system’s reduced-motion preference.
 
-- **Field index** searches item names across 15 languages. Use category, subtype, and sort controls to narrow the results. Open a card for its recorded details and related entries.
+- **Omnidex** groups entries into shelves such as fish, bugs, shore creatures, crops, flowers, recipes, and furniture. The catch guide offers habitat, location, season, in-game time, and weather filters, plus card and table views. Search works with item names across 15 languages.
 - **Garden lab** shows 49 documented flower crosses, 93 illustrated flower variants, step-by-step routes, and planting patterns. All 144 crop grades across 16 crops have bundled PNG thumbnails, including 64 Radiant Crowns.
-- **Starsea atlas** shows 44 islets and encounters, searchable by name, creature, material, or neighbor. Open a destination for its recorded unlock, tier odds, and finds.
+- **Starsea atlas** shows 44 islets and encounters on zoomable zone charts, searchable by name, type, creature, material, or neighbor. Open a destination for its recorded unlock, tier odds, and finds. Add destinations to a local voyage plan to see landing order and the estimated Star Anchors needed.
 - **Daily planner** uses your device date for its checklist. It also shows recorded neighbor birthdays and gift preferences and combines the materials for recipes added to your crafting list.
 - **Greenmarket** embeds HoYoverse’s Starmigo Market. Select **Show board** to load it and sign in with HoYoverse within the board. The harvest calculator also compares two prices you enter.
 - **Daily shops** embeds Gameta’s live community stock board for Glenn’s Goods items, prices, and Star Codes. Select **Show board**, choose the same server as your game, and enter the visiting code in-game. The shop catalog also lists 1,338 documented shop entries with recorded prices, rotation rules, and unlock levels.

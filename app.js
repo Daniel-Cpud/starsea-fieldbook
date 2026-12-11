@@ -17,7 +17,7 @@ const groups = {
 const counts = new Map();
 for (const entry of entries) counts.set(entry.kind, (counts.get(entry.kind) || 0) + 1);
 const tabs = [
-  ["home", "Overview", "planetoid.hexia"], ["catalog", "Field index", "critter.41001"],
+  ["home", "Overview", "planetoid.hexia"], ["catalog", "Omnidex", "critter.41001"],
   ["garden", "Garden lab", "crop.30220"], ["atlas", "Starsea atlas", "planetoid.tafa"],
   ["planner", "Daily planner", "recipe.111101"], ["market", "Greenmarket", "forage.30161"],
   ["shops", "Daily shops", "neighbor.3"]
@@ -138,14 +138,15 @@ function imageFor(entry, eager = false, fallbackLabel = "Artwork unavailable") {
 
 function card(entry, eager = false) {
   const [label, tint] = group(entry.kind);
-  const category = entry.subCategory || entry.category || label;
+  const category = entry.kind === "critter" ? dexHabitat(entry) : entry.subCategory || entry.category || label;
   const price = entry.sellPrice ?? entry.buyPrice;
   return `<article class="card">
     <button class="card-open" data-open="${escape(entry.id)}">
       <span class="card-art ${tint}">${imageFor(entry, eager)}</span>
       <span class="card-text"><span class="card-kind">${escape(human(category))}</span>
       <strong>${escape(nameOf(entry))}</strong>
-      <span class="card-meta">${Number.isFinite(price) ? `${fmt(price)} Dough` : escape(label)}</span></span>
+      <span class="card-meta">${Number.isFinite(price) ? `${fmt(price)} Dough` : escape(label)}</span>
+      ${entry.kind === "critter" ? `<small class="dex-card-region">${escape(dexFact(entry,"Distribution"))}</small>` : ""}</span>
     </button>
   </article>`;
 }
@@ -157,7 +158,9 @@ function navigate(view, { kind = "", query = "", scroll = true } = {}) {
   state.category = "";
   state.sort = "index";
   state.page = 1;
-  if (location.hash !== `#${view}`) history.pushState({ view }, "", `#${view}`);
+  if (view === "catalog") resetCatchFilters();
+  const hash = viewHash(view);
+  if (location.hash !== hash && !(view === "catalog" && location.hash === "#catalog")) history.pushState({ view }, "", hash);
   render(changedView);
   if (scroll) {
     window.scrollTo(0, 0);
@@ -176,8 +179,9 @@ function renderNav() {
   }
   $("#view-title").textContent = tabs.find(([key]) => key === state.view)[1];
 }
+function viewHash(view) { return view === "catalog" ? "#omnidex" : `#${view}`; }
 function navLink([key, label, icon]) {
-  return `<a href="#${key}" data-view="${key}" ${key === state.view ? 'aria-current="page"' : ""}><span class="nav-art" aria-hidden="true">${pngMarkup(icon)}</span>${label}</a>`;
+  return `<a href="${viewHash(key)}" data-view="${key}" ${key === state.view ? 'aria-current="page"' : ""}><span class="nav-art" aria-hidden="true">${pngMarkup(icon)}</span>${label}</a>`;
 }
 function heading(eyebrow, title, copy, action = "") {
   return `<div class="section-head"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p>${copy}</p></div>${action}</div>`;
@@ -193,7 +197,7 @@ function home() {
     <div class="hero-copy"><p class="hero-kicker">THE PLANET TENDER’S COMPANION</p>
     <h1>Starsea<br><em>Fieldbook</em></h1>
     <p>A little guide to a very big Starsea. Discover, collect, and make yourself at home.</p>
-    <button class="button gold" data-view="catalog">Explore the field index</button></div>
+    <button class="button gold" data-view="catalog">Open the Omnidex</button></div>
   </section>
   <div class="quick-grid">
     ${quick("atlas", "planetoid.tafa", "Starsea atlas", "Find islets, creatures, and materials", "lilac")}
@@ -201,8 +205,8 @@ function home() {
     ${quick("shops", "neighbor.3", "Daily shops", "Browse stock on visiting planets", "butter")}
   </div>
   <section class="featured">
-    <div class="section-head"><div><p class="eyebrow">FROM THE FIELD INDEX</p><h2>First discoveries</h2></div>
-    <button class="button outline" data-view="catalog">View the full index</button></div>
+    <div class="section-head"><div><p class="eyebrow">FROM THE OMNIDEX</p><h2>First discoveries</h2></div>
+    <button class="button outline" data-view="catalog">View the Omnidex</button></div>
     <div class="cards featured-cards">${picks.map((entry) => card(entry, true)).join("")}</div>
   </section>`;
 }
@@ -212,44 +216,53 @@ function quick(view, icon, title, subtitle, tint) {
 }
 
 function catalogView() {
-  const kinds = Object.keys(groups).concat([...counts.keys()].filter((kind) => !groups[kind]));
-  const scope = entries;
-  const availableKinds = kinds.filter((kind) => scope.some((entry) => entry.kind === kind));
-  const categoryOptions = [...new Set(scope.filter((entry) => entry.kind === state.kind)
-    .map((entry) => entry.subCategory || entry.category).filter(Boolean))].sort((a, b) => human(a).localeCompare(human(b)));
-  return `${heading("EXPLORE THE STARSEA", "Field index", "Find what to catch, grow, gather, craft, and collect.")}
-    <div class="filters">
-      <div class="chips" aria-label="Entry categories">
-        <button data-kind="" aria-pressed="${!state.kind}">All <span>${fmt(scope.length)}</span></button>
-        ${availableKinds.map((kind) => `<button data-kind="${escape(kind)}" aria-pressed="${kind === state.kind}">${escape(group(kind)[0])}</button>`).join("")}
-      </div>
+  const scope = dexScope();
+  const isCreature = creatureShelves.has(state.kind);
+  const familyCounts = new Map();
+  for (const entry of entries) familyCounts.set(dexShelf(entry), (familyCounts.get(dexShelf(entry)) || 0) + 1);
+  const categoryOptions = [...new Set(scope.map((entry) => entry.subCategory || entry.category).filter(Boolean))]
+    .sort((a, b) => human(a).localeCompare(human(b)));
+  return `${heading("EXPLORER’S REFERENCE", "Omnidex", "Look up what to catch, grow, gather, and craft across the Starsea.")}
+    <section class="dex-shelves" aria-label="Omnidex shelves">
+      <button data-kind="" aria-pressed="${!state.kind}"><strong>All entries</strong><small>${fmt(entries.length)}</small></button>
+      <button data-kind="creatures" aria-pressed="${state.kind === "creatures"}"><strong>Catch guide</strong><small>${fmt(counts.get("critter"))} creatures</small></button>
+      ${shelves.filter(([key]) => familyCounts.has(key)).map(([key,label,art]) =>
+        `<button data-kind="${key}" aria-pressed="${state.kind === key}"><span class="shelf-art" aria-hidden="true">${pngMarkup(art)}</span>
+        <span><strong>${label}</strong><small>${fmt(familyCounts.get(key))}</small></span></button>`).join("")}
+    </section>
+    <div class="filters dex-filters">
       <div class="filters-row">
         <label class="inline-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Filter entries</span>
-        <input type="search" id="catalog-query" placeholder="Filter by name or type…" value="${escape(state.query)}"></label>
-        ${categoryOptions.length ? `<label class="select"><span class="sr-only">Subcategory</span><select id="category">
-        <option value="">All types</option>${categoryOptions.map((option) => `<option value="${escape(option)}"${state.category === option ? " selected" : ""}>${escape(human(option))}</option>`).join("")}</select></label>` : ""}
+        <input type="search" id="catalog-query" placeholder="Search this shelf…" value="${escape(state.query)}"></label>
+        ${!isCreature && categoryOptions.length && state.kind ? `<label class="select"><span class="sr-only">Subcategory</span><select id="category">
+        <option value="">All types</option>${gardenOptions(categoryOptions.map((option) => [option,human(option)]),state.category)}</select></label>` : ""}
         <label class="select"><span class="sr-only">Sort entries</span><select id="sort">
-          ${[["index","Catalog order"],["name","Name A–Z"],["price","Sell price"]].map(([key,label]) =>
-            `<option value="${key}"${state.sort === key ? " selected" : ""}>${label}</option>`).join("")}
+          ${gardenOptions([["index","Omnidex order"],["name","Name A–Z"],["price","Sell price"],...(isCreature ? [["rarity","Rarity"]] : [])],state.sort)}
         </select></label>
+        ${isCreature ? `<div class="segments" aria-label="Display mode">
+          <button data-dex-layout="cards" aria-pressed="${dexLayout === "cards"}">Cards</button>
+          <button data-dex-layout="table" aria-pressed="${dexLayout === "table"}">Table</button>
+        </div>` : ""}
       </div>
+      ${isCreature ? dexCatchControls(scope) : ""}
     </div>
     <div id="results"></div>`;
 }
 function renderResults(animate = false) {
   const terms = state.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const filtered = entries.filter((entry) => (!state.kind || entry.kind === state.kind)
+  const filtered = dexScope().filter((entry) => dexMatches(entry)
     && (!state.category || (entry.subCategory || entry.category) === state.category)
     && terms.every((term) => allNames.get(entry.id).includes(term)));
   if (state.sort === "name") filtered.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   if (state.sort === "price") filtered.sort((a, b) => (b.sellPrice ?? -1) - (a.sellPrice ?? -1));
+  if (state.sort === "rarity") filtered.sort((a, b) => (b.rarity ?? -1) - (a.rarity ?? -1));
   const pageSize = 24;
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   state.page = Math.min(state.page, pages);
   const start = (state.page - 1) * pageSize;
   const end = Math.min(start + pageSize, filtered.length);
   $("#results").innerHTML = filtered.length ? `<div class="result-meta" role="status">Showing ${fmt(start + 1)}–${fmt(end)} of ${fmt(filtered.length)} entries</div>
-    <div class="cards">${filtered.slice(start, end).map((entry) => card(entry)).join("")}</div>
+    ${dexCards(filtered.slice(start, end))}
     ${pages > 1 ? `<div class="pagination"><button class="button outline" data-page="${state.page - 1}" ${state.page === 1 ? "disabled" : ""}>Previous</button>
     <span>Page ${state.page} of ${pages}</span>
     <button class="button outline" data-page="${state.page + 1}" ${state.page === pages ? "disabled" : ""}>Next</button></div>` : ""}`
@@ -443,16 +456,27 @@ document.addEventListener("click", (event) => {
   if ("kind" in data) {
     state.kind = data.kind;
     state.category = "";
+    resetCatchFilters();
+    if (state.sort === "rarity" && !creatureShelves.has(state.kind)) state.sort = "index";
     state.page = 1;
     render(true);
     [...document.querySelectorAll("[data-kind]")].find((item) => item.dataset.kind === state.kind)?.focus();
   }
   if (data.kindLink) navigate("catalog", { kind: data.kindLink });
+  if (data.dexLayout) {
+    dexLayout = data.dexLayout;
+    for (const control of document.querySelectorAll("[data-dex-layout]")) {
+      control.setAttribute("aria-pressed", String(control.dataset.dexLayout === dexLayout));
+    }
+    renderResults();
+  }
+  if (data.atlasEntry) openAtlasEntry(data.atlasEntry);
+  if (data.atlasFind) findInAtlas(data.atlasFind);
   if (data.page) {
     state.page = Number(data.page);
     renderResults(true);
     $(".result-meta")?.scrollIntoView({ block: "start" });
-    $("#results .card-open")?.focus({ preventScroll: true });
+    $("#results .card-open, #results .dex-creature-link")?.focus({ preventScroll: true });
   }
   if (data.open) showEntry(data.open);
   if (data.marketEmbed) toggleMarketEmbed(button);
@@ -512,6 +536,7 @@ document.addEventListener("change", (event) => {
   const input = event.target;
   if (state.view === "garden") handleGardenSelect(input);
   handleFieldChange(input);
+  if (state.view === "catalog") dexFilterChanged(input);
   if (input.id === "locale") {
     state.locale = input.value;
     persist();
@@ -544,7 +569,8 @@ document.addEventListener("keydown", (event) => {
   }
 });
 function syncRoute() {
-  const route = location.hash.slice(1);
+  const hash = location.hash.slice(1);
+  const route = hash === "omnidex" ? "catalog" : hash;
   if (tabs.some(([key]) => key === route)) navigate(route, { scroll: false });
   else if (!route && state.view !== "home") navigate("home", { scroll: false });
 }
