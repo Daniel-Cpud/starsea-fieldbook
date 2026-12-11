@@ -1,8 +1,8 @@
 "use strict";
 
 const gardenData = window.FIELD_GARDEN;
-const garden = { query: "", pages: { flowers: 1, crops: 1 } };
-const gardenPageSize = 9;
+const garden = { query: "", tab: "flowers", pages: { flowers: 1, crops: 1 } };
+const gardenPageSize = 8;
 let gardenTimer;
 
 function gardenOptions(values, current) {
@@ -53,12 +53,27 @@ const gardenCropRows = Object.entries(gardenData.cropGrades)
     crop, layout, variants, crowns: gardenData.radiant.filter((row) => row.crop === crop)
   })));
 
+const gardenTabs = [
+  { key: "flowers", title: "Flower breeding", note: "Cross two blooms to unlock new colors and species.", icon: "forage.50195" },
+  { key: "crops", title: "Crop mutations", note: "Plump, Strange, Mixed and Dreamcrown beds.", icon: "crop.30220" }
+];
+
+function gardenTabButton({ key, title, note, icon }) {
+  const entry = byId.get(icon);
+  const art = entry ? imageFor(entry) : "";
+  const count = key === "flowers" ? gardenFlowerRows.length : Object.keys(gardenData.cropGrades).length;
+  return `<button class="garden-tab" type="button" role="tab" aria-controls="garden-results" aria-selected="${garden.tab === key}" data-garden-jump="${key}">
+    <span class="garden-tab-art" aria-hidden="true">${art}</span>
+    <span class="garden-tab-text"><strong>${escape(title)}</strong><small>${escape(note)}</small></span>
+    <span class="garden-tab-count" aria-hidden="true">${count}</span></button>`;
+}
+
 function gardenView() {
-  return `${heading("GROWING GUIDE", "Garden Lab", "Browse flower crosses and crop mutations, with planting patterns for each combination.")}
+  return `${heading("GROWING GUIDE", "Garden Lab", "Pick a section, then follow the planting map for every cross and mutation.")}
+    <nav class="garden-tabs" role="tablist" aria-label="Garden Lab sections">${gardenTabs.map(gardenTabButton).join("")}</nav>
     <div class="filters garden-search"><label class="inline-search"><span class="search-icon" aria-hidden="true"></span>
       <span class="sr-only">Search garden combinations</span><input id="garden-search" type="search" placeholder="Search crops, flowers, colors, or grades…" value="${escape(garden.query)}"></label></div>
-    <nav class="garden-jump" aria-label="Garden Lab sections"><button class="text-btn" data-garden-jump="flowers">Flower breeding</button><button class="text-btn" data-garden-jump="crops">Crop mutations</button></nav>
-    <div id="garden-results">${gardenResults()}</div>
+    <div id="garden-results" role="tabpanel" aria-live="polite">${gardenResults()}</div>
     <details class="panel garden-fertilizers"><summary>Fertilizers</summary>
       <div class="fertilizers">${gardenData.fertilizers.map((row) => `<article><h3>${escape(row.fertilizer)}</h3><p>${escape(row.effect)}</p><p>${escape(row.limits)}</p></article>`).join("")}</div></details>
     <p class="garden-source"><a href="https://miracleparade.com/data/flower-breeding" target="_blank" rel="noopener noreferrer">Miracle Parade flower breeding data</a> ·
@@ -74,8 +89,9 @@ function gardenResults() {
     const crownsMatch = layout === "dream" ? crowns.flatMap(({id,color}) => [allNames.get(id),color]) : [];
     return matchesWords([crop,...cropLayouts[layout].slice(0,2),...grades,...variantsMatch,...crownsMatch].join(" "),garden.query);
   });
-  return `${gardenSection("flowers","Flower breeding",flowers,flowerCard)}
-    ${gardenSection("crops","Crop mutations",crops,cropCard)}`;
+  return garden.tab === "crops"
+    ? gardenSection("crops","Crop mutations",crops,cropCard)
+    : gardenSection("flowers","Flower breeding",flowers,flowerCard);
 }
 
 function gardenSection(key, label, rows, card) {
@@ -88,7 +104,7 @@ function gardenSection(key, label, rows, card) {
     <button class="button outline" data-garden-section="${key}" data-garden-page="${page + 1}" ${page === pages ? "disabled" : ""}>Next</button>
     </nav>` : "";
   return `<section class="garden-section" aria-labelledby="garden-${key}">
-    <h2 tabindex="-1" id="garden-${key}">${label}</h2>
+    <h2 class="sr-only" tabindex="-1" id="garden-${key}">${label}</h2>
     ${key === "crops" ? '<p class="garden-note">Unlock the relevant Farming Task in GreenNote and water every growth stage.</p>' : ""}
     <p class="result-meta" role="status">${rows.length ? `${first + 1}–${Math.min(first + gardenPageSize, rows.length)} of ${rows.length}` : "No matching combinations"}</p>
     <div class="garden-combinations">${rows.slice(first,first + gardenPageSize).map(card).join("")}</div>
@@ -100,7 +116,7 @@ function flowerCard({ species, parents: [a,b], result }) {
   const legend = { A: { id: a, label: title(a) }, B: { id: b, label: title(b) }, ".": { label: "Empty ground" } };
   return `<article class="panel garden-combo flower-combo">
     <p class="eyebrow">${escape(species)}</p><h3>${escape(title(result))}</h3>
-    <div class="garden-cross">${gardenItem(a)}<span aria-label="cross with">×</span>${gardenItem(b)}<span aria-label="produces">→</span>${gardenItem(result)}</div>
+    <div class="garden-cross">${gardenItem(a)}<span class="garden-cross-op" aria-label="cross with">×</span>${gardenItem(b)}<span class="garden-cross-op" aria-label="produces">→</span><div class="garden-result">${gardenItem(result)}<span class="garden-chip">✦ Result</span></div></div>
     <details><summary>Planting pattern</summary>
       <p class="garden-note">Alternating rows</p>
       ${pattern([["A","B","A","B"],["B","A","B","A"],[".",".",".","."]],legend,"Alternate both parents and leave one row empty for sprouts.")}
@@ -127,9 +143,13 @@ function cropCard({ crop, layout, variants, crowns }) {
   return `<article class="panel garden-combo crop-combo">
     <p class="eyebrow">${escape(title)}</p><h3>${escape(crop)}</h3>
     <p class="garden-note">${escape(description)}</p>
-    ${pattern(rows,legend,title + ". " + description)}
-    <div class="garden-gallery garden-outcomes">${outcomes.map(({ref,sell}) => gardenItem(ref, undefined,
-      Number.isFinite(sell) ? fmt(sell) + " Dough base sell price" : "")).join("")}</div>
+    <div class="garden-combo-body">
+      <div class="garden-map"><p class="garden-subhead"><span aria-hidden="true">▦</span> Planting map</p>
+        ${pattern(rows,legend,title + ". " + description)}</div>
+      <div class="garden-results-col"><p class="garden-subhead"><span aria-hidden="true">✿</span> Results</p>
+        <div class="garden-gallery garden-outcomes">${outcomes.map(({ref,sell}) => gardenItem(ref, undefined,
+          Number.isFinite(sell) ? fmt(sell) + " Dough base sell price" : "")).join("")}</div></div>
+    </div>
     ${layout === "dream" && crowns.length ? `<details class="garden-crowns"><summary>${crowns.length} Radiant Crown variants</summary>
       <p class="garden-note">After the level 12 Farming Task, try this bed with nearby plants of the listed color.</p>
       <div class="garden-gallery">${crowns.map(({id,color}) => gardenItem(id,undefined,color ? "Nearby color · " + color : "")).join("")}</div></details>` : ""}
@@ -150,12 +170,16 @@ function handleGardenInput(input) {
 function handleGardenButton(button) {
   const { gardenSection: section, gardenPage: page, gardenJump: jump } = button.dataset;
   if (!section && !jump) return;
-  if (section) {
-    clearTimeout(gardenTimer);
+  clearTimeout(gardenTimer);
+  if (jump) {
+    garden.tab = jump;
+    garden.pages[jump] = 1;
+  } else {
     garden.pages[section] = Number(page);
-    $("#garden-results").innerHTML = gardenResults();
   }
-  const heading = document.getElementById("garden-" + (section || jump));
-  heading.scrollIntoView({ block:"start" });
-  heading.focus({ preventScroll:true });
+  const results = $("#garden-results");
+  if (results) results.innerHTML = gardenResults();
+  document.querySelectorAll(".garden-tab").forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.gardenJump === garden.tab)));
+  const target = document.getElementById("garden-" + (section || jump));
+  if (target) { target.scrollIntoView({ block:"start" }); target.focus({ preventScroll:true }); }
 }
