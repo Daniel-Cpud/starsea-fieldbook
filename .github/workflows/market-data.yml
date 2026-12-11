@@ -28,7 +28,7 @@ jobs:
         with:
           ref: market-data
           path: market-data
-      - name: Fetch stock and crop prices
+      - name: Fetch public market boards
         run: python3 scripts/refresh-market.py market-data/market-stock.json
       - name: Publish market snapshot
         working-directory: market-data

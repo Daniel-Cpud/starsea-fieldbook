@@ -1,0 +1,339 @@
+"use strict";
+
+const marketBoards = {
+  market: { title:"Greenmarket prices", url:"https://gameta.gg/petit-planet/greenmarket/" },
+  shops: { title:"Glenn’s Goods Today", url:"https://gameta.gg/petit-planet/glenns-goods/" },
+  trading: { title:"Trading", url:"https://gameta.gg/petit-planet/trading/" }
+};
+const marketServers = [["us","America"],["eu","Europe"],["asia","Asia"],["cht","TW, HK, MO"]];
+const marketCrops = ["forage.30215","forage.120027","forage.120082"];
+const marketSlides = ["trading","shops","market"];
+let marketSlide = Math.floor(Math.random() * marketSlides.length);
+const currentMarketSlide = () => marketSlides[marketSlide];
+const marketPageSize = 25;
+const boardFilters = Object.fromEntries(marketSlides.map((key) => [key,{server:"eu", query:"", limit:marketPageSize, mode:"offers"}]));
+const publishedMarketData = "https://raw.githubusercontent.com/Daniel-Cpud/starsea-fieldbook/market-data/market-stock.json";
+
+let marketData, marketRequest, marketReadAt = 0, marketSearchTimer;
+let catalogMarketIds;
+const marketGameId = (id) => Number(id.split(".").at(-1));
+
+function marketCatalogEntry(item) {
+  if (!catalogMarketIds) {
+    catalogMarketIds = new Map();
+    for (const entry of entries) {
+      const id = marketGameId(entry.id);
+      if (Number.isSafeInteger(id) && ["forage","crop","critter","item","currency","furniture","clothing"].includes(entry.kind)) {
+        if (!catalogMarketIds.has(id)) catalogMarketIds.set(id,entry);
+      }
+    }
+  }
+  return catalogMarketIds.get(Number(item));
+}
+
+function marketDataFresh() {
+  return marketData && Date.now() - Date.parse(marketData.updated) <= 2 * 60 * 60 * 1000;
+}
+
+async function fetchMarketData(url) {
+  const response = await fetch(url,{ signal:AbortSignal.timeout(5500) });
+  if (!response.ok) throw new Error("Market snapshot unavailable");
+  const data = await response.json();
+  if (!Number.isFinite(Date.parse(data.updated)) || !data.glenn || !data.market || !data.trade) {
+    throw new Error("Market snapshot is invalid");
+  }
+  return data;
+}
+
+function readMarketData() {
+  if (!marketRequest) {
+    if (marketData && Date.now() - marketReadAt < 60_000) return Promise.resolve(marketData);
+    marketRequest = fetchMarketData(publishedMarketData)
+      .catch(() => fetchMarketData("market-stock.json"))
+      .then((data) => {
+        marketData = data;
+        marketReadAt = Date.now();
+        return data;
+      })
+      .finally(() => { marketRequest = undefined; });
+  }
+  return marketRequest;
+}
+
+function glennRegion(server) {
+  const region = marketData?.glenn[server];
+  return region?.restock > Date.now() / 1000 ? region : null;
+}
+
+function marketShortcuts(entry) {
+  const item = marketGameId(entry.id);
+  if (!Number.isSafeInteger(item)) return "";
+  const available = (kind) => marketDataFresh() && marketServers.some(([server]) =>
+    (kind === "shops" ? glennRegion(server) : marketData.trade[server])?.items[item]);
+  const hasShopSource = shopSources.get(entry.id)?.some((offer) => offer.vendor === "Glenn’s Goods");
+  const links = [
+    ["market","Greenmarket prices",marketCrops.includes(entry.id)],
+    ["shops",available("shops") ? "Glenn’s stock" : "Check Glenn’s stock",hasShopSource || available("shops")],
+    ["trading","Trading offers",available("trading")]
+  ];
+  return links.filter(([, , visible]) => visible).map(([key,label]) =>
+    `<a class="source-badge" href="${viewHash(key,entry.id)}" data-view="${key}" data-market-item="${escape(entry.id)}"><span aria-hidden="true"></span>${label}</a>`).join("");
+}
+
+function marketShortcut(entry) {
+  const links = marketShortcuts(entry);
+  return `<div class="market-badges" data-market-badges="${escape(entry.id)}"${links ? "" : " hidden"}>${links}</div>`;
+}
+
+function hydrateMarketBadges() {
+  readMarketData().then(() => {
+    for (const wrap of document.querySelectorAll("[data-market-badges]")) {
+      if (wrap.contains(document.activeElement)) continue;
+      const links = marketShortcuts(byId.get(wrap.dataset.marketBadges));
+      wrap.innerHTML = links;
+      wrap.hidden = !links;
+    }
+  }).catch(() => {});
+}
+
+function serverButtons(key) {
+  return `<div class="segments market-servers" aria-label="Market servers">${marketServers.map(([code,label]) =>
+    `<button type="button" data-native-server="${code}" aria-pressed="${code === boardFilters[key].server}">${label}</button>`).join("")}</div>`;
+}
+
+function marketBoardView(key) {
+  const board = marketBoards[key];
+  const {query,mode} = boardFilters[key];
+  const id = state.marketItem;
+  const entry = byId.get(id) || marketCatalogEntry(id);
+  const title = id ? nameOf(entry) || `Item ${id}` : board.title;
+  const activity = key === "market" ? "Share a planet on Gameta" : key === "shops" ? "Share shop stock on Gameta" : "Post or sign in on Gameta";
+  return `<header class="shop-board-heading"><div>${id ? `<p class="eyebrow">${board.title}</p>` : ""}<h1>${escape(title)}</h1></div>
+    <div class="market-board-tools">
+      ${id ? `<a class="button outline" data-view="${key}" href="${viewHash(key)}">Browse all items</a>` : ""}
+      <a href="${board.url}" target="_blank" rel="noopener noreferrer">${activity}</a>
+    </div></header>
+    <section class="panel market-native">
+      ${serverButtons(key)}
+      ${!id && key === "trading" ? `<div class="segments market-mode" aria-label="Trading activity">
+        <button data-market-mode="offers" aria-pressed="${mode === "offers"}">Offers</button>
+        <button data-market-mode="requests" aria-pressed="${mode === "requests"}">Requests</button></div>` : ""}
+      ${!id && key !== "market" ? `<label class="inline-search market-search"><span class="search-icon" aria-hidden="true"></span>
+        <span class="sr-only">Search market items</span><input id="market-search" type="search" value="${escape(query)}" placeholder="Search items…"></label>` : ""}
+      <div id="market-native-results"><p>Loading market reports…</p></div>
+    </section>`;
+}
+
+function marketDataStatus() {
+  const updated = new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(Date.parse(marketData.updated));
+  return `<p class="market-item-note">Gameta snapshot · ${escape(updated)}</p>`;
+}
+
+function loadNativeMarket() {
+  const results = $("#market-native-results");
+  if (!results) return;
+  readMarketData().then(() => {
+    if (results.isConnected) paintMarketResults();
+  }).catch(() => {
+    if (results.isConnected) results.innerHTML = '<p>Market reports could not load.</p>';
+  });
+}
+
+function marketOpenLink(key, item, entry) {
+  const id = entry?.id || String(item);
+  return `<a class="market-row-title" href="${viewHash(key,id)}" data-view="${key}" data-market-item="${escape(id)}">
+    ${entry ? `<span class="mini-art mint">${imageFor(entry)}</span>` : ""}
+    <strong>${escape(nameOf(entry) || `Item ${item}`)}</strong></a>`;
+}
+
+function marketRow(key, item, price, count) {
+  const entry = marketCatalogEntry(item);
+  const unit = key === "shops" ? "shop" : "rack";
+  const codes = marketInventory(key,boardFilters[key].server)?.codes?.[item];
+  return `<li>${marketOpenLink(key,item,entry)}<span class="market-row-facts">
+    ${priceMarkup(fmt(price))}<small>${fmt(count)} ${unit}${count === 1 ? "" : "s"}${codes?.length ? " · Codes available" : ""}</small></span></li>`;
+}
+
+function marketCodeButton(code, kind = "Star Code") {
+  return `<button class="button outline" data-copy-market="${escape(code)}" data-copy-kind="${kind}">Copy ${escape(code)}</button>`;
+}
+
+function marketInventory(key, server) {
+  return key === "shops" ? glennRegion(server) : marketData.trade[server];
+}
+
+function marketStockRows(key, server, query = "") {
+  const region = marketInventory(key,server);
+  const items = Object.entries(region?.items || {});
+  return items.filter(([id]) => matchesWords(`${nameOf(marketCatalogEntry(id)) || ""} ${allNames.get(marketCatalogEntry(id)?.id) || ""} ${id}`,query))
+    .sort((a,b) => b[1][1] - a[1][1]);
+}
+
+function marketCropRows(id, server) {
+  return (marketData.market[server]?.[marketGameId(id)] || []).filter((row) => row[2] > Date.now() / 1000);
+}
+
+function marketCropView(server) {
+  return `<ul class="native-market-list">${marketCrops.map((id) => {
+    const entry = byId.get(id);
+    const [best] = marketCropRows(id,server);
+    return `<li>${marketOpenLink("market",marketGameId(id),entry)}<span class="market-row-facts">${best
+      ? `${priceMarkup(fmt(best[1]))}<small>Best reported price</small>` : "<small>No current prices reported</small>"}</span></li>`;
+  }).join("")}</ul>`;
+}
+
+function marketItemReport(key, id, server) {
+  const item = marketGameId(id);
+  const entry = byId.get(id) || marketCatalogEntry(item);
+  const details = entry ? `<button class="button outline" data-open="${escape(entry.id)}">View in Omnidex</button>` : "";
+  if (key === "market") {
+    const rows = marketCropRows(id,server);
+    return `${details}<h2>Best prices</h2>${rows.length
+      ? `<ul class="market-region-list">${rows.map(([code,coin]) =>
+        `<li><strong>${priceMarkup(fmt(coin))}</strong>${marketCodeButton(code)}</li>`).join("")}</ul>`
+      : "<p>No current prices reported for this crop on this server.</p>"}`;
+  }
+  const inventory = marketInventory(key,server);
+  const offer = inventory?.items[item];
+  const codes = inventory?.codes?.[item] || [];
+  const unit = key === "shops" ? "shop" : "rack";
+  const summary = !inventory ? "Waiting for a fresh report on this server."
+    : !offer ? `No ${unit}s reported for this item on this server.` : `${fmt(offer[1])} ${unit}${offer[1] === 1 ? "" : "s"} · From ${priceMarkup(fmt(offer[0]))}`;
+  return `${details}<h2>${key === "shops" ? "Shop stock" : "Trading rack stock"}</h2><p class="market-item-summary">${summary}</p>
+    ${offer && codes.length ? `<ul class="market-region-list">${codes.map(([code,coin,qty]) =>
+      `<li><strong>${priceMarkup(fmt(coin))}${Number.isInteger(qty) ? ` · ×${fmt(qty)}` : ""}</strong>${marketCodeButton(code)}</li>`).join("")}</ul>`
+      : offer ? "<p class='market-item-note'>This snapshot has stock totals for this item. Sampled Star Codes appear as they are collected.</p>" : ""}`;
+}
+
+function wantedItem(id, quantity) {
+  const entry = marketCatalogEntry(id);
+  const label = `${escape(nameOf(entry) || `Item ${id}`)} ×${fmt(quantity)}`;
+  return entry ? `<button class="text-btn" data-open="${escape(entry.id)}">${label}</button>` : label;
+}
+
+function tradingRequestRows(server, query) {
+  return (marketData.trade[server]?.requests || []).filter(({want,give}) =>
+    matchesWords([...want.map(([id]) => allNames.get(marketCatalogEntry(id)?.id) || id),
+      allNames.get(marketCatalogEntry(give.id)?.id) || give.kind].join(" "),query));
+}
+
+function tradingRequestRow({want,give,uid}) {
+  const wanted = want.map(([id,qty]) => wantedItem(id,qty)).join(", ");
+  const reward = give.kind === "dough" ? priceMarkup(fmt(give.n))
+    : give.kind === "item" ? wantedItem(give.id,give.n) : "Open to offers";
+  return `<li><span><strong>Wants</strong> ${wanted}<br><span class="market-row-facts">Offers ${reward}</span></span>
+    ${uid ? marketCodeButton(String(uid),"Player UID") : ""}</li>`;
+}
+
+function paintMarketResults() {
+  const results = $("#market-native-results");
+  if (!results || !marketData) return;
+  const key = state.view, id = state.marketItem;
+  const {server,query,mode,limit} = boardFilters[key];
+  if (!marketDataFresh()) {
+    results.innerHTML = `<p>This snapshot is over two hours old. <a href="${marketBoards[key].url}" target="_blank" rel="noopener noreferrer">Check Gameta for current results.</a></p>${marketDataStatus()}`;
+    return;
+  }
+  let html;
+  if (id) html = marketItemReport(key,id,server);
+  else if (key === "market") html = marketCropView(server);
+  else {
+    const requests = key === "trading" && mode === "requests";
+    const rows = requests ? tradingRequestRows(server,query) : marketStockRows(key,server,query);
+    const noun = requests ? "requests" : "items";
+    html = `<p class="result-meta" role="status">${fmt(rows.length)} ${noun}</p>
+      ${rows.length ? `<ul class="native-market-list">${rows.slice(0,limit).map((row) => requests
+        ? tradingRequestRow(row) : marketRow(key,row[0],...row[1])).join("")}</ul>` : "<p>No matching reports on this server.</p>"}
+      ${rows.length > limit ? `<button class="button outline" data-market-more>Show more ${noun}</button>` : ""}`;
+  }
+  results.innerHTML = `${html}${marketDataStatus()}`;
+}
+
+function handleNativeMarketClick(button) {
+  const key = state.view;
+  const filters = boardFilters[key];
+  if (!filters) return;
+  if (button.dataset.nativeServer) {
+    filters.server = button.dataset.nativeServer;
+    filters.limit = marketPageSize;
+    for (const option of document.querySelectorAll("[data-native-server]")) {
+      option.setAttribute("aria-pressed",String(option === button));
+    }
+  } else if (button.dataset.marketMode) {
+    filters.mode = button.dataset.marketMode;
+    filters.limit = marketPageSize;
+    for (const option of document.querySelectorAll("[data-market-mode]")) {
+      option.setAttribute("aria-pressed",String(option === button));
+    }
+  } else if (button.hasAttribute("data-market-more")) {
+    const firstNewRow = filters.limit;
+    filters.limit += marketPageSize;
+    paintMarketResults();
+    const row = document.querySelectorAll("#market-native-results li")[firstNewRow];
+    if (row) {
+      row.tabIndex = -1;
+      row.focus();
+    }
+    return;
+  } else return;
+  paintMarketResults();
+}
+
+function handleNativeMarketInput(input) {
+  if (input.id !== "market-search") return;
+  const filters = boardFilters[state.view];
+  filters.query = input.value;
+  filters.limit = marketPageSize;
+  clearTimeout(marketSearchTimer);
+  marketSearchTimer = setTimeout(paintMarketResults,140);
+}
+
+function homeMarketCarousel() {
+  const key = currentMarketSlide();
+  return `<section class="live-carousel" aria-roledescription="carousel" aria-labelledby="market-carousel-title">
+    <div class="section-head"><div><h2 id="market-carousel-title">Live market</h2><p aria-live="polite" id="market-slide-title">${marketBoards[key].title}</p></div>
+      <div class="live-carousel-controls">
+        <button class="button outline" type="button" data-market-slide="-1" aria-controls="market-slide-board">Previous</button>
+        <button class="button outline" type="button" data-market-slide="1" aria-controls="market-slide-board">Next</button>
+      </div>
+    </div>
+    <div id="market-slide-board" class="panel"><p>Loading market reports…</p></div>
+    <div class="live-carousel-links"><a id="market-slide-open" class="button outline" data-view="${key}" href="${viewHash(key)}">Open full board</a></div>
+  </section>`;
+}
+
+function loadMarketSlide() {
+  const slide = $("#market-slide-board");
+  if (!slide) return;
+  readMarketData().then(() => {
+    if (!slide.isConnected) return;
+    if (!marketDataFresh()) { slide.innerHTML = "<p>Waiting for a fresh snapshot.</p>"; return; }
+    const key = currentMarketSlide(), server = boardFilters[key].server;
+    if (key === "market") { slide.innerHTML = marketCropView(server); return; }
+    const rows = marketStockRows(key,server).filter(([id]) => marketCatalogEntry(id));
+    const first = Math.floor(Math.random() * Math.max(1,rows.length - 4));
+    slide.innerHTML = rows.length ? `<ul class="native-market-list">${rows.slice(first,first + 5)
+      .map(([id,facts]) => marketRow(key,id,...facts)).join("")}</ul>` : "<p>No current reports for this server.</p>";
+  }).catch(() => {
+    if (slide.isConnected) slide.innerHTML = "<p>Market reports could not load.</p>";
+  });
+}
+
+function moveMarketSlide(step) {
+  marketSlide = (marketSlide + step + marketSlides.length) % marketSlides.length;
+  const key = currentMarketSlide();
+  $("#market-slide-title").textContent = marketBoards[key].title;
+  const open = $("#market-slide-open");
+  open.href = viewHash(key);
+  open.dataset.view = key;
+  loadMarketSlide();
+}
+
+async function copyMarketItem(name, kind = "Item name") {
+  try {
+    await navigator.clipboard.writeText(name);
+    notify(`${kind} copied`);
+  } catch {
+    notify("Clipboard access is unavailable in this browser.");
+  }
+}

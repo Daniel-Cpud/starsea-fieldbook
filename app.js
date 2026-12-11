@@ -133,9 +133,8 @@ function card(entry, eager = false) {
   const offer = shopSources.get(entry.id)?.find((item) => Number.isFinite(item.price));
   const buy = entry.buyPrice ?? entry.shopPrice ?? offer?.price;
   const currency = Number.isFinite(entry.buyPrice ?? entry.shopPrice) ? "Dough" : offer?.currency || "Dough";
-  const shortcut = marketShortcut(entry);
   const dish = dishById.get(entry.id);
-  return `<article class="card ${shortcut ? "has-market-source" : ""}">
+  return `<article class="card">
     <button class="card-open" data-open="${escape(entry.id)}">
       <span class="card-art ${tint}">${imageFor(entry, eager)}</span>
       <span class="card-text"><span class="card-kind">${escape(human(category))}</span>
@@ -145,7 +144,7 @@ function card(entry, eager = false) {
       ${Number.isFinite(buy) ? `<span class="card-meta"><small>Buy</small>${buy === 0 ? '<span>Free</span>' : priceMarkup(fmt(buy),currency)}</span>` : ""}
       ${entry.kind === "critter" ? `<small class="dex-card-region">${escape(dexFact(entry,"Distribution"))}</small>` : ""}</span>
     </button>
-    ${shortcut}
+    ${marketShortcut(entry)}
   </article>`;
 }
 
@@ -153,7 +152,9 @@ function navigate(view, { kind = "fish", query = "", scroll = true, marketItem =
   const changedView = state.view !== view;
   state.view = view;
   state.kind = kind;
-  state.marketItem = byId.has(marketItem) && marketBoards[view] ? marketItem : "";
+  const validMarketItem = view === "market" ? marketCrops.includes(marketItem)
+    : byId.has(marketItem) || /^\d{1,9}$/.test(marketItem);
+  state.marketItem = marketBoards[view] && validMarketItem ? marketItem : "";
   state.query = query;
   state.category = "";
   state.sort = "index";
@@ -338,10 +339,14 @@ function render(animate = false) {
   $("#global-query").value = state.view === "catalog" ? state.query : state.view === "craft" ? craft.query : state.view === "kitchen" ? kitchen.query : "";
   const main = $("#main");
   main.dataset.view = state.view;
-  if (state.view === "home") main.innerHTML = home();
+  if (state.view === "home") {
+    main.innerHTML = home();
+    loadMarketSlide();
+  }
   if (state.view === "catalog") {
     main.innerHTML = catalogView();
     renderResults(animate);
+    hydrateMarketBadges();
   }
   if (state.view === "gifts") main.innerHTML = neighborGiftsView();
   if (state.view === "craft") main.innerHTML = craftView();
@@ -350,9 +355,8 @@ function render(animate = false) {
   if (state.view === "atlas") main.innerHTML = atlasView();
   if (marketBoards[state.view]) {
     main.innerHTML = marketBoardView(state.view);
-    loadMarketItem(state.view,state.marketItem);
+    loadNativeMarket();
   }
-  fitMarketBoard(state.view === "home" ? currentMarketSlide() : state.view);
   if (animate) {
     reveal(main.querySelectorAll(
       ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .live-carousel > .section-head, .neighbor-cards .card, :scope > .two-col > .panel, .atlas-detail, .atlas-card-list li:nth-child(-n+6), .garden-section:first-child .garden-combo:nth-child(-n+6)"
@@ -428,7 +432,7 @@ document.addEventListener("click", (event) => {
   if (state.view === "atlas") handleFieldClick(button);
   if ("marketSlide" in data && state.view === "home") moveMarketSlide(Number(data.marketSlide));
   if (data.copyMarket) copyMarketItem(data.copyMarket, data.copyKind);
-  if (data.cropOfferServer) selectCropOfferServer(data.cropOfferServer);
+  if (marketBoards[state.view]) handleNativeMarketClick(button);
   if (data.craftAdd) {
     addCraftRecipe(data.craftAdd, 1);
     sparkle(button, "#bd8550");
@@ -486,6 +490,7 @@ document.addEventListener("submit", (event) => {
 });
 document.addEventListener("input", (event) => {
   handleFieldInput(event.target);
+  if (marketBoards[state.view]) handleNativeMarketInput(event.target);
   if (state.view === "garden") handleGardenInput(event.target);
   if (state.view === "craft") handleCraftInput(event.target);
   if (state.view === "kitchen") handleKitchenInput(event.target);
