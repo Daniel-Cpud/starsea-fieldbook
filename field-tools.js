@@ -23,7 +23,14 @@ const marketBoards = {
 const marketSlides = ["trading", "shops", "market"];
 let marketSlide = Math.random() < 0.5 ? 0 : 1;
 const currentMarketSlide = () => marketSlides[marketSlide];
-const documentedMarkets = new Set(referenceData.greenmarketCrops);
+// These are the crops on Gameta's live board. The in-game crop list is broader.
+const liveMarketCrops = new Set(["forage.30215", "forage.120027", "forage.120082"]);
+const marketServers = [["us", "America"], ["eu", "Europe"], ["asia", "Asia"], ["cht", "TW, HK, MO"]];
+const publishedMarketData = "https://raw.githubusercontent.com/Daniel-Cpud/starsea-fieldbook/market-data/market-stock.json";
+let marketDataRequest;
+let cropOfferServer = "eu";
+let activeMarketOffers;
+
 const shopSources = new Map();
 for (const offer of referenceData.shops) {
   if (!offer.ref) continue;
@@ -32,9 +39,9 @@ for (const offer of referenceData.shops) {
 }
 
 function marketHint(entry) {
-  if (documentedMarkets.has(entry.id)) return { board: "market", label: "Greenmarket crop" };
+  if (liveMarketCrops.has(entry.id)) return { board: "market", label: "Greenmarket prices" };
   if (shopSources.get(entry.id)?.some((offer) => offer.vendor === "Glenn’s Goods")) {
-    return { board: "shops", label: "Glenn’s Goods source" };
+    return { board: "shops", label: "Check Glenn’s stock" };
   }
   return null;
 }
@@ -52,18 +59,99 @@ function priceMarkup(amount, currency = "Dough") {
 function marketBoardView(key) {
   const board = marketBoards[key];
   const entry = byId.get(state.marketItem);
-  const itemName = entry?.name?.eng || nameOf(entry);
-  const offers = key === "shops" && entry ? (shopSources.get(entry.id) || [])
-    .filter((offer) => offer.vendor === "Glenn’s Goods") : [];
-  return `<header class="shop-board-heading"><div><h1>${board.title}</h1>
-    ${entry ? `<div class="market-item-prompt"><span class="mini-art mint">${imageFor(entry)}</span>
-      <p>Search the board for <strong>${escape(itemName)}</strong></p><button class="button outline" data-copy-market="${escape(itemName)}">Copy item name</button></div>` : ""}
-    </div><div class="market-board-tools">
+  if (entry && marketHint(entry)?.board === key) return marketItemView(key,entry);
+  return `<header class="shop-board-heading"><div><h1>${board.title}</h1></div><div class="market-board-tools">
       <a href="${board.url}" target="_blank" rel="noopener noreferrer">Live board by Gameta</a>
-    </div></header>
-    ${offers.length ? `<section class="panel board-item-sources"><h2>${escape(itemName)} at Glenn’s Goods</h2>
-      <ul>${offers.map((offer) => `<li>${Number.isFinite(offer.price) ? (offer.price ? priceMarkup(fmt(offer.price),offer.currency) : "Free") : "Price unrecorded"}${offer.level ? ` · Shop level ${escape(offer.level)}` : ""}${offer.restocks ? ` · ${escape(offer.restocks)}` : ""}</li>`).join("")}</ul></section>` : ""}
-    ${marketFrame(key)}`;
+    </div></header>${marketFrame(key)}`;
+}
+
+function marketItemView(key, entry) {
+  const name = nameOf(entry);
+  const searchName = entry.name?.eng || name;
+  return `${heading(marketBoards[key].title,escape(name),"")}
+    <section class="panel market-item-panel">
+      <header class="market-item-header">
+        <span class="mini-art mint">${imageFor(entry)}</span>
+        <div><h2>${key === "shops" ? "Stock by server" : "Best prices by server"}</h2><p>Reported by Gameta</p></div>
+      </header>
+      <div id="market-item-offers" aria-live="polite"><p>Loading market reports…</p></div>
+    </section>
+    <div class="market-item-actions">
+      <a class="button outline" data-view="${key}" href="${viewHash(key)}">Open full board</a>
+      ${key === "shops" ? `<button class="button outline" data-copy-market="${escape(searchName)}">Copy item name for board search</button>` : ""}
+    </div>`;
+}
+
+async function fetchMarketData(url) {
+  const response = await fetch(url,{ signal:AbortSignal.timeout(5500) });
+  if (!response.ok) throw new Error("Market snapshot unavailable");
+  const data = await response.json();
+  if (!Number.isFinite(Date.parse(data.updated)) || !data.glenn || !data.market) {
+    throw new Error("Market snapshot is invalid");
+  }
+  return data;
+}
+
+function readMarketData() {
+  if (!marketDataRequest) {
+    marketDataRequest = fetchMarketData(publishedMarketData)
+      .catch(() => fetchMarketData("market-stock.json"))
+      .finally(() => { marketDataRequest = undefined; });
+  }
+  return marketDataRequest;
+}
+
+function loadMarketItem(key, id) {
+  const region = $("#market-item-offers");
+  if (!region) return;
+  const item = Number(id.split(".").at(-1));
+  readMarketData().then((data) => {
+    if (!region.isConnected) return;
+    activeMarketOffers = { region,key,item,data };
+    showMarketOffers();
+  }).catch(() => {
+    if (region.isConnected) region.innerHTML = "<p>Market reports could not load. The full board is available below.</p>";
+  });
+}
+
+function marketDate(timestamp) {
+  return new Intl.DateTimeFormat(undefined,{ dateStyle:"medium",timeStyle:"short" }).format(timestamp);
+}
+
+function showMarketOffers() {
+  const { region,key,item,data } = activeMarketOffers;
+  const now = Date.now();
+  const updated = Date.parse(data.updated);
+  const expired = now - updated > 2 * 60 * 60 * 1000;
+  let offers;
+  if (expired) offers = "<p>This snapshot is over two hours old. Open the full board to see current results.</p>";
+  else if (key === "shops") {
+    offers = `<ul class="market-region-list">${marketServers.map(([server,label]) => {
+      const row = data.glenn[server];
+      const offer = row?.items[item];
+      const available = row?.restock > now / 1000;
+      return `<li><strong>${label}</strong>
+        <span>${!available ? "Waiting for a fresh report" : offer
+          ? `${fmt(offer[1])} ${offer[1] === 1 ? "shop" : "shops"} · From ${priceMarkup(fmt(offer[0]))}`
+          : "No stock reported"}</span></li>`;
+    }).join("")}</ul><p class="market-item-note">Search the full board for this item to see individual shops and their Star Codes.</p>`;
+  } else {
+    const rows = (data.market[cropOfferServer]?.[item] || []).filter((row) => row[2] > now / 1000);
+    offers = `<div class="segments" aria-label="Crop price servers">${marketServers.map(([server,label]) =>
+      `<button type="button" data-crop-offer-server="${server}" aria-pressed="${server === cropOfferServer}">${label}</button>`).join("")}</div>
+      ${rows.length ? `<ul class="market-region-list">${rows.map(([code,coin]) =>
+        `<li><strong>${priceMarkup(fmt(coin))}</strong><button class="button outline" data-copy-market="${escape(code)}"
+           data-copy-kind="Star Code">Copy ${escape(code)}</button></li>`).join("")}</ul>`
+        : "<p>No current offers reported for this server.</p>"}`;
+  }
+  region.innerHTML = `${offers}<p class="market-item-note">Snapshot updated ${escape(marketDate(updated))}</p>`;
+}
+
+function selectCropOfferServer(server) {
+  if (!activeMarketOffers?.region.isConnected || !marketServers.some(([code]) => code === server)) return;
+  cropOfferServer = server;
+  showMarketOffers();
+  document.querySelector(`[data-crop-offer-server="${server}"]`)?.focus({ preventScroll:true });
 }
 
 function marketFrame(key) {
@@ -150,12 +238,12 @@ function fitMarketBoard(key) {
   marketResize.observe(windowBox);
 }
 
-async function copyMarketItem(name) {
+async function copyMarketItem(name, kind = "Item name") {
   try {
     await navigator.clipboard.writeText(name);
-    notify("Item name copied");
+    notify(`${kind} copied`);
   } catch {
-    notify("Select the item name above the board to copy it.");
+    notify("Clipboard access is unavailable in this browser.");
   }
 }
 let fieldTimer;

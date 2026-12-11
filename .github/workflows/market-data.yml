@@ -1,0 +1,40 @@
+name: Refresh market snapshot
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/market-data.yml'
+      - 'scripts/refresh-market.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fieldbook-market-data
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: market-data
+          path: market-data
+      - name: Fetch stock and crop prices
+        run: python3 scripts/refresh-market.py market-data/market-stock.json
+      - name: Publish market snapshot
+        working-directory: market-data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add market-stock.json
+          git commit -m "Refresh market data"
+          git push origin HEAD:market-data

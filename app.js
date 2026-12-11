@@ -348,7 +348,10 @@ function render(animate = false) {
   if (state.view === "kitchen") main.innerHTML = kitchenView();
   if (state.view === "garden") main.innerHTML = gardenView();
   if (state.view === "atlas") main.innerHTML = atlasView();
-  if (marketBoards[state.view]) main.innerHTML = marketBoardView(state.view);
+  if (marketBoards[state.view]) {
+    main.innerHTML = marketBoardView(state.view);
+    loadMarketItem(state.view,state.marketItem);
+  }
   fitMarketBoard(state.view === "home" ? currentMarketSlide() : state.view);
   if (animate) {
     reveal(main.querySelectorAll(
@@ -424,7 +427,8 @@ document.addEventListener("click", (event) => {
   if (state.view === "garden") handleGardenButton(button);
   if (state.view === "atlas") handleFieldClick(button);
   if ("marketSlide" in data && state.view === "home") moveMarketSlide(Number(data.marketSlide));
-  if (data.copyMarket) copyMarketItem(data.copyMarket);
+  if (data.copyMarket) copyMarketItem(data.copyMarket, data.copyKind);
+  if (data.cropOfferServer) selectCropOfferServer(data.cropOfferServer);
   if (data.craftAdd) {
     addCraftRecipe(data.craftAdd, 1);
     sparkle(button, "#bd8550");

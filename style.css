@@ -501,3 +501,15 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .atlas-detail h1{font-size:clamp(1.35rem,4vw,2.4rem);line-height:1.13;margin:2px 0 6px}
 .atlas-loot{border-top:1px solid var(--line);margin-top:12px;padding-top:9px}
 .atlas-loot .garden-gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,107px),1fr))}
+
+.market-item-panel{max-width:680px;background:#fffcf6}
+.market-item-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.market-item-header .mini-art{width:53px;height:53px}
+.market-item-header .mini-art img{width:48px;height:48px}
+.market-item-header h2{line-height:1.15}
+.market-item-header p,.market-item-note{font-size:.84rem;color:var(--muted)}
+.market-region-list{list-style:none;padding:0;margin:8px 0}
+.market-region-list li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px;border-top:1px solid var(--line);padding:9px 0}
+.market-region-list li>span{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:.88rem}
+.market-region-list li .button{min-height:36px;font-size:.75rem}
+.market-item-actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}

@@ -11,7 +11,7 @@ If you received the ZIP, extract the whole folder first. Open **index.html** fro
 - **Starsea Atlas** lists all 44 islets and encounters. Search by islet or by what you want to find. Open an islet for its unlock requirements, tier odds, and illustrated loot and encounter grids. Save destinations to your voyage plan.
 - **Neighbor gifts** shows all neighbors in an illustrated gallery. Open a card for recorded gift preferences, birthday, and other details.
 - **Kitchen Menu** shows 155 catalog dishes with base prices, available ingredient notes, cookware, and chef requirements. Use **Sell or cook?** on any recipe card to compare raw and cooked totals for that batch. The raw ingredient helper adds recorded base sell values to your raw total.
-- **Greenmarket prices**, **Glenn’s Goods Today**, and **Trading** display the dedicated live Gameta pages in the Fieldbook. The embedded view starts at the server controls, with a source link above the board. Green Omnidex badges identify documented market or shop sources. Open a badge and copy the item name for the live board search. Stock changes throughout the day.
+- **Greenmarket prices**, **Glenn’s Goods Today**, and **Trading** display the dedicated live Gameta pages in the Fieldbook. The embedded view starts at the server controls, with a source link above the board. Omnidex badges open item reports for Glenn’s Goods and for Wheat, Rice, and Pepper on Gameta’s Greenmarket. The item reports include the snapshot time, and crop offers include Star Codes. The full Glenn’s Goods board has the individual sellers. An hourly GitHub Actions job refreshes the public snapshot using eight requests.
 
 ## Catalog and refresh
 
