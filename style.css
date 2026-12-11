@@ -361,7 +361,7 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .source-badge{align-self:start;justify-self:start;display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:.73rem;color:#315b3b;background:#e8f4e3;border:1px solid #c5dfbd;border-radius:99px;margin:0 10px 8px;padding:3px 7px;line-height:1.25}
 .source-badge span{width:7px;height:7px;border-radius:50%;background:#609a66;box-shadow:0 0 6px #609a6688;flex:none}
 .source-badge:hover{background:#d6edcf}
-.card:has(.market-badges:not([hidden])) .card-art{box-shadow:inset 0 0 0 1px #83b98591,inset 0 0 19px #8ec68b57}
+.card:has(.market-badges:not([hidden])) .card-art{box-shadow:inset 0 0 0 1px var(--rarity-edge),0 0 8px #83b98557}
 .crafting-list{margin:10px 0;padding:0}
 .crafting-list summary{cursor:pointer;padding:9px 13px;font-family:var(--display);font-weight:700}
 .crafting-list-body{padding:0 13px 10px}
@@ -568,19 +568,28 @@ button.market-request-item:hover{background:#f8ecd5}
   .native-market-list li:not(.market-request-row) .market-row-facts{flex-direction:column;align-items:flex-end;text-align:right}
 }
 
-[data-item-rarity]{--rarity-bg:#f5efe5;--rarity-edge:#e5dacc;background-color:var(--rarity-bg)}
-[data-item-rarity=common]{--rarity-bg:#eeecea;--rarity-edge:#dedad6}
-[data-item-rarity=uncommon]{--rarity-bg:#e1edf7;--rarity-edge:#cbddeb}
-[data-item-rarity=rare]{--rarity-bg:#eee3f7;--rarity-edge:#dcc8eb}
-[data-item-rarity=stellar]{--rarity-bg:#faedc8;--rarity-edge:#ecd7a0}
-[data-item-rarity=miracle]{--rarity-bg:#f5e6ee;--rarity-edge:#e4cddd;background-image:linear-gradient(130deg,#f6dfdf,#f9edce 36%,#e0efe6 68%,#e8e4f6)}
+[data-item-rarity]{
+  --rarity-bg:#f5efe5;--rarity-edge:#d6c8b7;
+  background-color:var(--rarity-bg);
+  box-shadow:inset 0 0 0 1px var(--rarity-edge);
+}
+[data-item-rarity]:not([data-item-rarity=unrecorded]){background-image:none}
+[data-item-rarity=common]{--rarity-bg:#c6cdd5;--rarity-edge:#667582}
+[data-item-rarity=uncommon]{--rarity-bg:#7dbcf3;--rarity-edge:#28689f}
+[data-item-rarity=rare]{--rarity-bg:#bd8ce6;--rarity-edge:#7842a3}
+[data-item-rarity=stellar]{--rarity-bg:#f3c45a;--rarity-edge:#966500}
+[data-item-rarity][data-item-rarity=miracle]{
+  --rarity-bg:#ed99c1;--rarity-edge:#854678;
+  background-image:linear-gradient(130deg,#ed8eb4,#f6cf73 36%,#86d8b8 68%,#a28cdd);
+}
+[data-item-rarity] .art-fallback{color:#352921}
 .rarity-legend{display:flex;flex-wrap:wrap;gap:4px 11px;margin:6px 0 8px;padding:0;list-style:none;color:var(--muted);font-size:.77rem}
 .rarity-legend li{display:inline-flex;align-items:center;gap:4px}
-.rarity-legend span{width:12px;height:12px;border:1px solid var(--rarity-edge);border-radius:4px}
+.rarity-legend span{width:15px;height:15px;border:1px solid var(--rarity-edge);border-radius:4px}
 .market-art[data-item-rarity],.craft-output-art[data-item-rarity]{border-color:var(--rarity-edge)}
 .islet-feature[data-item-rarity]{border-radius:6px}
 .plot-a{--plot-role:#bacda8}.plot-b{--plot-role:#a4bbaf}.plot-p{--plot-role:#bf8b56}.plot-s{--plot-role:#dcad9f}
-.plot-tile[data-item-rarity]{box-shadow:inset 0 0 0 2px var(--plot-role,transparent)}
+.plot-tile[data-item-rarity]{box-shadow:inset 0 0 0 1px var(--rarity-edge),inset 0 0 0 3px var(--plot-role,transparent)}
 
 .proficiency-chart{font-size:.77rem}
 .proficiency-chart>p{margin:0 0 4px;color:var(--muted)}
