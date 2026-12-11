@@ -77,7 +77,6 @@ main{width:min(1460px,100%);margin:0 auto;padding:26px clamp(18px,3vw,42px) 25px
 .section-head h2{font-size:clamp(1.7rem,3vw,2.1rem);line-height:1.11;letter-spacing:-.025em;margin-top:4px}
 .section-head h1+p,.panel p,.muted{color:var(--muted)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(162px,1fr));gap:13px}
-.featured-cards{grid-template-columns:repeat(5,minmax(0,1fr))}
 .card{min-width:0;position:relative;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);transition:transform .16s,border-color .16s}
 .card:hover{transform:translateY(-3px);border-color:#d0ad82}
 .card-open{border:0;background:transparent;text-align:left;display:flex;flex-direction:column;width:100%;padding:6px;border-radius:15px;height:100%}
@@ -150,7 +149,6 @@ footer{padding:7px clamp(18px,3vw,42px) 17px;color:var(--muted);font-size:.79rem
   .rail{padding-inline:13px}
   .brand{gap:8px;font-size:.98rem}
   .brand-mark{width:37px;height:37px}
-  .featured-cards{grid-template-columns:repeat(auto-fit,minmax(122px,1fr))}
   .hero{min-height:342px}
   .quick{align-items:flex-start}
   .quick-icon{width:35px;height:35px}
@@ -178,7 +176,7 @@ footer{padding:7px clamp(18px,3vw,42px) 17px;color:var(--muted);font-size:.79rem
   .quick{padding:8px;gap:5px;flex-direction:column}
   .quick strong{font-size:.9rem}
   .quick small{font-size:.75rem}
-  .cards,.featured-cards{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
   .two-col{grid-template-columns:1fr}
   .filters-row{flex-wrap:wrap}
   .inline-search{width:100%}
@@ -356,6 +354,13 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .market-frame{border:1px solid var(--line);border-radius:11px;background:#fff;max-width:1452px}
 .market-window{position:relative;height:max(572px,calc(100dvh - 158px));overflow:hidden;border-radius:10px}
 .market-window iframe{display:block;position:absolute;inset:auto auto auto 0;width:100%;height:100%;border:0;transform-origin:top left}
+.live-carousel .section-head{align-items:center;margin-bottom:10px}
+.live-carousel .section-head p{color:var(--muted);font-size:.9rem;margin-top:3px}
+.live-carousel-controls,.live-carousel-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.live-carousel-controls .button,.live-carousel-links .button{min-height:32px;padding:5px 10px}
+.live-carousel-links{justify-content:space-between;margin-top:9px}
+.live-carousel-links>a:first-child{color:var(--muted);font-size:.8rem;text-decoration:underline;text-underline-offset:2px}
+.live-carousel .market-window{height:clamp(440px,65dvh,670px)}
 .gift-details{margin-top:14px}
 .gift-details .garden-gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,108px),1fr))}
 .neighbor-cards .card-art{height:clamp(110px,13vw,164px)}

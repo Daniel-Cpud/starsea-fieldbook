@@ -4,6 +4,7 @@ Open **index.html** in a browser. Keep the files together in this folder. The ap
 
 If you received the ZIP, extract the whole folder first. Open **index.html** from the extracted folder. The pause button beside the language menu controls animations. The app also follows your system’s reduced-motion preference.
 
+- **Overview** has a live-market carousel. It starts on a randomly selected shop or trading board. Switch boards with Previous and Next. Items and prices are provided by Gameta’s live boards.
 - **Omnidex** opens on Fish and shows one searchable category at a time without pagination. Creature shelves offer habitat, location, season, in-game time, and weather filters, plus card and table views. Cards show documented buy and sell prices, with the game's Dough icon. The Recipes shelf includes your crafting list.
 - **Garden lab** shows 49 documented flower crosses, 93 illustrated flower variants, step-by-step routes, and planting patterns. All 144 crop grades across 16 crops have bundled PNG thumbnails, including 64 Radiant Crowns.
 - **Starsea atlas** shows 44 islets and encounters on zoomable zone charts, searchable by name, type, creature, material, or neighbor. Open a destination for its recorded unlock, tier odds, and finds. Add destinations to a local voyage plan to see landing order and the estimated Star Anchors needed.

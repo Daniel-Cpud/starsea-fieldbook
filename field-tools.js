@@ -20,6 +20,9 @@ const marketBoards = {
   shops: { title: "Glenn’s Goods Today", url: "https://gameta.gg/petit-planet/glenns-goods/" },
   trading: { title: "Trading", url: "https://gameta.gg/petit-planet/trading/" }
 };
+const marketSlides = ["trading", "shops", "market"];
+let marketSlide = Math.random() < 0.5 ? 0 : 1;
+const currentMarketSlide = () => marketSlides[marketSlide];
 const documentedMarkets = new Set(referenceData.greenmarketCrops);
 const shopSources = new Map();
 for (const offer of referenceData.shops) {
@@ -56,13 +59,47 @@ function marketBoardView(key) {
     </div><div class="market-board-tools">
       <a href="${board.url}" target="_blank" rel="noopener noreferrer">Live board by Gameta</a>
     </div></header>
-    <div class="market-frame" id="gameta-board">
+    ${marketFrame(key)}`;
+}
+
+function marketFrame(key) {
+  const board = marketBoards[key];
+  return `<div class="market-frame" id="gameta-board">
       <div class="market-window">
       <iframe title="${board.title} · Gameta" src="${board.url}"
         sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write"
         referrerpolicy="no-referrer"></iframe>
       </div>
     </div>`;
+}
+
+function homeMarketCarousel() {
+  const key = currentMarketSlide();
+  return `<section class="live-carousel" aria-roledescription="carousel" aria-labelledby="market-carousel-title">
+    <div class="section-head"><div><h2 id="market-carousel-title">Live market</h2><p aria-live="polite" id="market-slide-title">${marketBoards[key].title}</p></div>
+      <div class="live-carousel-controls">
+        <button class="button outline" type="button" data-market-slide="-1" aria-controls="market-slide-board">Previous</button>
+        <button class="button outline" type="button" data-market-slide="1" aria-controls="market-slide-board">Next</button>
+      </div>
+    </div>
+    <div id="market-slide-board">${marketFrame(key)}</div>
+    <div class="live-carousel-links">
+      <a id="market-slide-source" href="${marketBoards[key].url}" target="_blank" rel="noopener noreferrer">Live board by Gameta</a>
+      <a id="market-slide-open" class="button outline" data-view="${key}" href="${viewHash(key)}">Open full board</a>
+    </div>
+  </section>`;
+}
+
+function moveMarketSlide(step) {
+  marketSlide = (marketSlide + step + marketSlides.length) % marketSlides.length;
+  const key = currentMarketSlide();
+  $("#market-slide-title").textContent = marketBoards[key].title;
+  $("#market-slide-source").href = marketBoards[key].url;
+  const open = $("#market-slide-open");
+  open.href = viewHash(key);
+  open.dataset.view = key;
+  $("#market-slide-board").innerHTML = marketFrame(key);
+  fitMarketBoard(key);
 }
 
 // Keep the foreign document at a measured layout width so its intro wraps

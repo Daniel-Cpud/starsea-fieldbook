@@ -185,8 +185,6 @@ function heading(eyebrow, title, copy, action = "") {
   return `<div class="section-head"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p>${copy}</p></div>${action}</div>`;
 }
 function home() {
-  const picks = ["critter.41001", "forage.30161", "furniture.1101", "neighbor.3", "recipe.111101"]
-    .map((id) => byId.get(id)).filter(Boolean);
   return `<section class="hero">
     <div class="hero-landscape" aria-hidden="true"></div>
     <div class="stardust" aria-hidden="true">${[
@@ -200,13 +198,9 @@ function home() {
   <div class="quick-grid">
     ${quick("atlas", "planetoid.tafa", "Starsea atlas", "Find islets, creatures, and materials", "lilac")}
     ${quick("garden", "crop.30220", "Garden lab", "Plan flower crosses and crop layouts", "mint")}
-    ${quick("shops", "neighbor.3", "Glenn’s Goods Today", "Browse stock on visiting planets", "butter")}
+    ${quick("gifts", "neighbor.12", "Neighbor gifts", "Look up birthdays and favorite gifts", "butter")}
   </div>
-  <section class="featured">
-    <div class="section-head"><div><p class="eyebrow">FROM THE OMNIDEX</p><h2>First discoveries</h2></div>
-    <button class="button outline" data-view="catalog">View the Omnidex</button></div>
-    <div class="cards featured-cards">${picks.map((entry) => card(entry, true)).join("")}</div>
-  </section>`;
+  ${homeMarketCarousel()}`;
 }
 function quick(view, icon, title, subtitle, tint) {
   return `<button data-view="${view}" class="quick"><span class="quick-icon ${tint}" aria-hidden="true">${pngMarkup(icon)}</span>
@@ -366,13 +360,13 @@ function render(animate = false) {
   if (state.view === "garden") main.innerHTML = gardenView();
   if (state.view === "atlas") main.innerHTML = atlasView();
   if (marketBoards[state.view]) main.innerHTML = marketBoardView(state.view);
-  fitMarketBoard(state.view);
+  fitMarketBoard(state.view === "home" ? currentMarketSlide() : state.view);
   $(".crafting-list")?.addEventListener("toggle", (event) => {
     state.craftOpen = event.target.open;
   });
   if (animate) {
     reveal(main.querySelectorAll(
-      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .featured > .section-head, .featured .card, .neighbor-cards .card, :scope > .two-col > .panel, .atlas-shell"
+      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .live-carousel > .section-head, .neighbor-cards .card, :scope > .two-col > .panel, .atlas-shell"
     ));
   }
 }
@@ -438,6 +432,7 @@ document.addEventListener("click", (event) => {
   if (data.open) showEntry(data.open);
   if (state.view === "garden") handleGardenButton(button);
   if (state.view === "atlas") handleFieldClick(button);
+  if ("marketSlide" in data && state.view === "home") moveMarketSlide(Number(data.marketSlide));
   if (data.copyMarket) copyMarketItem(data.copyMarket);
   if (data.removeRecipe) {
     delete state.basket[data.removeRecipe];
