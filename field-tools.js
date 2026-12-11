@@ -132,8 +132,13 @@ function fitMarketBoard(key) {
     const layout = marketLayouts.reduce((best, candidate) =>
       Math.abs(candidate.width - width) < Math.abs(best.width - width) ? candidate : best);
     const scale = width / layout.width;
-    const crop = layout[key] - 7;
-    const gutter = width < 720 ? 18 : 10;
+    // The mobile layout can lose several lines above the server row when
+    // browser fonts or text scaling differ. Leave room inside the live board,
+    // before applying the outer gutter, so the complete row stays tappable.
+    const compact = width < 720;
+    const clearance = compact ? 76 : 7;
+    const crop = layout[key] - clearance;
+    const gutter = compact ? 16 : 10;
     windowBox.style.setProperty("--market-inset", `${gutter}px`);
     frame.style.width = `${layout.width}px`;
     frame.style.height = `${Math.ceil((height - gutter) / scale + crop)}px`;
