@@ -1,0 +1,14 @@
+{
+  "name": "starsea-fieldbook-codes",
+  "main": "shop-codes.mjs",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "FIELDBOOK_ORIGIN": "https://daniel-cpud.github.io"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "SHOP_CACHE", "class_name": "ShopCodeCache" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ShopCodeCache"] }]
+}

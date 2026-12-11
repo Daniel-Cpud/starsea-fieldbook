@@ -16,6 +16,8 @@ const boardFilters = Object.fromEntries(marketSlides.map((key) => [key,{server:"
 const glennBrowse = {page:1, order:null, codesOnly:false};
 const marketPollInterval = 5 * 60_000;
 const publishedMarketData = "https://raw.githubusercontent.com/Daniel-Cpud/starsea-fieldbook/market-data/market-stock.json";
+const shopCodeApi = document.querySelector('meta[name="shop-code-api"]')?.content;
+const shopCodeLookups = new Map();
 
 let marketData, marketRequest, marketReadSlot = -1, marketSearchTimer;
 let catalogMarketIds;
@@ -95,6 +97,34 @@ function readMarketData() {
       .finally(() => { marketRequest = undefined; });
   }
   return marketRequest;
+}
+
+function readShopCodes(id,server) {
+  const key = `${server}/${id}`;
+  const existing = shopCodeLookups.get(key);
+  if (existing && existing.expires > Date.now()) return existing;
+  for (const [cacheKey,lookup] of shopCodeLookups) {
+    if (lookup.expires <= Date.now()) shopCodeLookups.delete(cacheKey);
+  }
+  const lookup = { status:"loading", expires:Infinity };
+  shopCodeLookups.set(key,lookup);
+  const url = new URL(shopCodeApi);
+  url.search = new URLSearchParams({server,id:String(id)}).toString();
+  fetch(url,{signal:AbortSignal.timeout(12_000)}).then(async (response) => {
+    if (!response.ok) throw new Error("Live lookup unavailable");
+    const data = await response.json();
+    if (data.id !== id || data.server !== server || !Array.isArray(data.rows)) {
+      throw new Error("Unexpected item or server");
+    }
+    Object.assign(lookup,{status:"ready", rows:data.rows, expires:Date.now() + 60_000});
+  }).catch(() => {
+    Object.assign(lookup,{status:"error", expires:Date.now() + 15_000});
+  }).finally(() => {
+    if (state.view === "shops" && marketGameId(state.marketItem) === id && boardFilters.shops.server === server) {
+      paintMarketResults();
+    }
+  });
+  return lookup;
 }
 
 function glennRegion(server) {
@@ -190,7 +220,7 @@ function marketBoardView(key) {
     </div></header>
     <section class="panel market-native">
       <div class="market-refresh"><span>Last refresh <time id="market-refresh-time">Checking…</time></span>
-        <span>Boards scheduled every 5 min · ${key === "shops" ? "Shop codes collected in batches" : key === "trading" ? "Rack codes sampled hourly" : "Shared snapshot"}</span></div>
+        <span>Boards scheduled every 5 min · ${key === "shops" ? (shopCodeApi ? "Shop codes checked on demand" : "Shop codes collected in batches") : key === "trading" ? "Rack codes sampled hourly" : "Shared snapshot"}</span></div>
       ${serverButtons(key)}
       ${key === "market" ? greenmarketTabs(id) : ""}
       ${!id && key === "trading" ? `<div class="segments market-mode" aria-label="Trading activity">
@@ -228,6 +258,8 @@ function loadNativeMarket() {
   const results = $("#market-native-results");
   if (!results) return;
   updateMarketRefreshTime();
+  const liveShop = shopCodeApi && state.view === "shops" && state.marketItem;
+  if (liveShop) paintMarketResults();
   const prior = marketData?.updated;
   readMarketData().then(() => {
     if (!results.isConnected) return;
@@ -244,7 +276,7 @@ function loadNativeMarket() {
     }
   }).catch(() => {
     if (results.isConnected && !results.hasAttribute("data-loaded")) {
-      results.innerHTML = '<p>Market reports could not load.</p>';
+      if (!liveShop) results.innerHTML = '<p>Market reports could not load.</p>';
       $("#market-refresh-time").textContent = "Unavailable";
     }
   });
@@ -306,7 +338,7 @@ function marketCropView(server) {
   }).join("")}</ul>`;
 }
 
-function marketItemReport(key, id, server) {
+function marketItemReport(key, id, server, live) {
   const item = marketGameId(id);
   const entry = byId.get(id) || marketCatalogEntry(item);
   const details = entry ? `<button class="button outline" data-open="${escape(entry.id)}">View in Omnidex</button>` : "";
@@ -317,22 +349,26 @@ function marketItemReport(key, id, server) {
         `<li><strong>${priceMarkup(fmt(coin))}</strong>${marketCodeButton(code)}</li>`).join("")}</ul>`
       : "<p>No current prices reported for this crop on this server.</p>"}`;
   }
-  const inventory = marketInventory(key,server);
-  const offer = inventory?.items[item];
-  const codes = inventory?.codes?.[item] || [];
+  const inventory = live && !marketDataFresh() ? null : marketInventory(key,server);
+  const reported = inventory?.items[item];
+  const codes = live?.status === "ready" ? live.rows : inventory?.codes?.[item] || [];
+  const offer = live?.status === "ready" ? (codes.length ? [codes[0][1],codes.length] : null) : reported;
   const unit = key === "shops" ? "shop" : "rack";
   const region = marketServers.find(([code]) => code === server)[1];
-  const codeNote = codes.length
+  const codeNote = live?.status === "loading" ? "Checking Star Codes…"
+    : live?.status === "error" ? (codes.length ? "Live lookup unavailable. Showing saved Star Codes." : "Live lookup unavailable. Try again.")
+    : codes.length
     ? `${fmt(codes.length)} Star Code${codes.length === 1 ? "" : "s"} shown`
-    : Object.hasOwn(inventory?.codes || {},item)
+    : live?.status === "ready" || Object.hasOwn(inventory?.codes || {},item)
       ? "No Star Codes returned in the last lookup."
       : `Star Codes for this item have yet to be collected on ${region}.`;
-  const browseCodes = key === "shops" && offer && !codes.length
+  const browseCodes = key === "shops" && offer && !codes.length && !live
     ? '<button class="button outline" type="button" data-glenn-codes="browse">Browse items with Star Codes</button>' : "";
-  const summary = !inventory ? "Waiting for a fresh report on this server."
+  const summary = !inventory && live?.status !== "ready" ? "Waiting for a fresh report on this server."
     : !offer ? `No ${unit}s reported for this item on this server.` : `${fmt(offer[1])} ${unit}${offer[1] === 1 ? "" : "s"} reported · From ${priceMarkup(fmt(offer[0]))}`;
   return `${details}<h2>${key === "shops" ? "Shop stock" : "Trading rack stock"}</h2><p class="market-item-summary">${summary}</p>
-    ${offer ? `<p class="market-item-note">${codeNote}</p>` : ""}${browseCodes}
+    ${offer || live ? `<p class="market-item-note" role="status">${codeNote}</p>` : ""}${browseCodes}
+    ${live?.status === "error" ? '<button class="button outline" type="button" data-shop-code-retry>Try again</button>' : ""}
     ${offer && codes.length ? `<ul class="market-region-list">${codes.map(([code,coin,qty]) =>
       `<li><strong>${priceMarkup(fmt(coin))}${Number.isInteger(qty) ? ` · ×${fmt(qty)}` : ""}</strong>${marketCodeButton(code)}</li>`).join("")}</ul>`
       : ""}`;
@@ -432,9 +468,14 @@ function randomizeGlenn() {
 
 function paintMarketResults() {
   const results = $("#market-native-results");
-  if (!results || !marketData) return;
+  if (!results) return;
   const key = state.view, id = state.marketItem;
   const {server,query,mode,limit,department,kind} = boardFilters[key];
+  if (shopCodeApi && key === "shops" && id) {
+    results.innerHTML = marketItemReport(key,id,server,readShopCodes(marketGameId(id),server));
+    return;
+  }
+  if (!marketData) return;
   if (!marketDataFresh()) {
     const randomize = $("[data-glenn-randomize]");
     if (randomize) randomize.disabled = true;
@@ -461,6 +502,11 @@ function handleNativeMarketClick(button) {
   const key = state.view;
   const filters = boardFilters[key];
   if (!filters) return;
+  if (button.hasAttribute("data-shop-code-retry")) {
+    shopCodeLookups.delete(`${filters.server}/${marketGameId(state.marketItem)}`);
+    paintMarketResults();
+    return;
+  }
   if (button.dataset.glennCodes === "browse") {
     glennBrowse.codesOnly = true;
     glennBrowse.page = 1;
