@@ -8,7 +8,7 @@ If you received the ZIP, extract the whole folder first. Open **index.html** fro
 - **Garden lab** shows 49 documented flower crosses, 93 illustrated flower variants, step-by-step routes, and planting patterns. All 144 crop grades across 16 crops have bundled PNG thumbnails, including 64 Radiant Crowns.
 - **Starsea atlas** shows 44 islets and encounters on zoomable zone charts, searchable by name, type, creature, material, or neighbor. Open a destination for its recorded unlock, tier odds, and finds. Add destinations to a local voyage plan to see landing order and the estimated Star Anchors needed.
 - **Neighbor gifts** shows recorded birthdays and gifts in its own tab.
-- **Greenmarket prices**, **Glenn’s Goods Today**, and **Trading** display the dedicated live Gameta pages in the Fieldbook. Green Omnidex badges identify documented market or shop sources. Open a badge and copy the item name for the live board search. Stock changes throughout the day.
+- **Greenmarket prices**, **Glenn’s Goods Today**, and **Trading** display the dedicated live Gameta pages in the Fieldbook. The compact view crops the provider’s top navigation bar. **Show site header** restores it in place. Green Omnidex badges identify documented market or shop sources. Open a badge and copy the item name for the live board search. Stock changes throughout the day.
 
 ## Catalog and refresh
 

@@ -53,12 +53,22 @@ function marketBoardView(key) {
   return `<header class="shop-board-heading"><div><h1>${board.title}</h1>
     ${entry ? `<div class="market-item-prompt"><span class="mini-art mint">${imageFor(entry)}</span>
       <p>Search the board for <strong>${escape(itemName)}</strong></p><button class="button outline" data-copy-market="${escape(itemName)}">Copy item name</button></div>` : ""}
-    </div><small>Live board by Gameta</small></header>
+    </div><div class="market-board-tools">
+      <a href="${board.url}" target="_blank" rel="noopener noreferrer">Live board by Gameta</a>
+      <button class="button outline" type="button" data-market-header aria-controls="gameta-board" aria-pressed="false">Show site header</button>
+    </div></header>
     <div class="market-frame" id="gameta-board">
+      <div class="market-window">
       <iframe title="${board.title} · Gameta" src="${board.url}"
         sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write"
         referrerpolicy="no-referrer"></iframe>
+      </div>
     </div>`;
+}
+
+function toggleMarketHeader(button) {
+  const full = $("#gameta-board").classList.toggle("show-market-header");
+  button.setAttribute("aria-pressed", String(full));
 }
 
 async function copyMarketItem(name) {

@@ -426,6 +426,7 @@ document.addEventListener("click", (event) => {
   if (data.open) showEntry(data.open);
   if (state.view === "garden") handleGardenButton(button);
   if (state.view === "atlas") handleFieldClick(button);
+  if ("marketHeader" in data) toggleMarketHeader(button);
   if (data.copyMarket) copyMarketItem(data.copyMarket);
   if (data.removeRecipe) {
     delete state.basket[data.removeRecipe];
