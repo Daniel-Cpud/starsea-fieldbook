@@ -55,13 +55,14 @@ const gardenCropRows = Object.entries(gardenData.cropGrades)
 
 const gardenTabs = [
   { key: "flowers", title: "Flower breeding", note: "Cross two blooms to unlock new colors and species.", icon: "forage.50195" },
-  { key: "crops", title: "Crop mutations", note: "Plump, Strange, Mixed and Dreamcrown beds.", icon: "crop.30220" }
+  { key: "crops", title: "Crop mutations", note: "Plump, Strange, Mixed and Dreamcrown beds.", icon: "crop.30220" },
+  { key: "planner", title: "Breeding planner", note: "Track what you planted and see every possible cross.", icon: "forage.56200" }
 ];
 
 function gardenTabButton({ key, title, note, icon }) {
   const entry = byId.get(icon);
   const art = entry ? imageFor(entry) : "";
-  const count = key === "flowers" ? gardenFlowerRows.length : Object.keys(gardenData.cropGrades).length;
+  const count = key === "flowers" ? gardenFlowerRows.length : key === "crops" ? Object.keys(gardenData.cropGrades).length : gardenData.variants.length;
   return `<button class="garden-tab" type="button" role="tab" aria-controls="garden-results" aria-selected="${garden.tab === key}" data-garden-jump="${key}">
     <span class="garden-tab-art" aria-hidden="true">${art}</span>
     <span class="garden-tab-text"><strong>${escape(title)}</strong><small>${escape(note)}</small></span>
@@ -71,7 +72,7 @@ function gardenTabButton({ key, title, note, icon }) {
 function gardenView() {
   return `${heading("GROWING GUIDE", "Garden Lab", "Pick a section, then follow the planting map for every cross and mutation.")}
     <nav class="garden-tabs" role="tablist" aria-label="Garden Lab sections">${gardenTabs.map(gardenTabButton).join("")}</nav>
-    <div class="filters garden-search"><label class="inline-search"><span class="search-icon" aria-hidden="true"></span>
+    <div class="filters garden-search"${garden.tab === "planner" ? " hidden" : ""}><label class="inline-search"><span class="search-icon" aria-hidden="true"></span>
       <span class="sr-only">Search garden combinations</span><input id="garden-search" type="search" placeholder="Search crops, flowers, colors, or grades…" value="${escape(garden.query)}"></label></div>
     <div id="garden-results" role="tabpanel" aria-live="polite">${gardenResults()}</div>
     <details class="panel garden-fertilizers"><summary>Fertilizers</summary>
@@ -89,6 +90,7 @@ function gardenResults() {
     const crownsMatch = layout === "dream" ? crowns.flatMap(({id,color}) => [allNames.get(id),color]) : [];
     return matchesWords([crop,...cropLayouts[layout].slice(0,2),...grades,...variantsMatch,...crownsMatch].join(" "),garden.query);
   });
+  if (garden.tab === "planner") return plannerView();
   return garden.tab === "crops"
     ? gardenSection("crops","Crop mutations",crops,cropCard)
     : gardenSection("flowers","Flower breeding",flowers,flowerCard);
@@ -157,6 +159,7 @@ function cropCard({ crop, layout, variants, crowns }) {
 }
 
 function handleGardenInput(input) {
+  if (input.id === "planner-search") { handlePlannerInput(input); return; }
   if (input.id !== "garden-search") return;
   garden.query = input.value;
   garden.pages = { flowers: 1, crops: 1 };
@@ -168,6 +171,10 @@ function handleGardenInput(input) {
 }
 
 function handleGardenButton(button) {
+  if (button.matches("[data-planner-add],[data-planner-step],[data-planner-clear],[data-planner-clear-all],[data-planner-focus]")) {
+    handlePlannerButton(button);
+    return;
+  }
   const { gardenSection: section, gardenPage: page, gardenJump: jump } = button.dataset;
   if (!section && !jump) return;
   clearTimeout(gardenTimer);
@@ -180,6 +187,8 @@ function handleGardenButton(button) {
   const results = $("#garden-results");
   if (results) results.innerHTML = gardenResults();
   document.querySelectorAll(".garden-tab").forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.gardenJump === garden.tab)));
+  const gardenSearch = document.querySelector(".garden-search");
+  if (gardenSearch) gardenSearch.hidden = garden.tab === "planner";
   const target = document.getElementById("garden-" + (section || jump));
   if (target) { target.scrollIntoView({ block:"start" }); target.focus({ preventScroll:true }); }
 }
