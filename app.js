@@ -427,7 +427,8 @@ document.addEventListener("click", (event) => {
   if (data.atlasEntry) openAtlasEntry(data.atlasEntry);
   if (data.atlasFind) findInAtlas(data.atlasFind);
   if (data.open) showEntry(data.open);
-  if (data.kitchenDish) openKitchenComparison(data.kitchenDish,button);
+  if (data.kitchenRecipe) openKitchenRecipe(data.kitchenRecipe);
+  if (state.view === "kitchen") handleKitchenClick(button);
   if (state.view === "garden") handleGardenButton(button);
   if (state.view === "atlas") handleFieldClick(button);
   if ("marketSlide" in data && state.view === "home") moveMarketSlide(Number(data.marketSlide));
@@ -504,7 +505,6 @@ document.addEventListener("input", (event) => {
 document.addEventListener("change", (event) => {
   const input = event.target;
   if (state.view === "craft") handleCraftChange(input);
-  if (state.view === "kitchen") handleKitchenChange(input);
   if (state.view === "catalog") dexFilterChanged(input);
   if (input.id === "locale") {
     state.locale = input.value;

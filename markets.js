@@ -114,6 +114,8 @@ function marketBoardView(key) {
       <a href="${board.url}" target="_blank" rel="noopener noreferrer">${activity}</a>
     </div></header>
     <section class="panel market-native">
+      <div class="market-refresh"><span>Last refresh <time id="market-refresh-time">Checking…</time></span>
+        <span>Scheduled hourly · :23 UTC</span></div>
       ${serverButtons(key)}
       ${!id && key === "trading" ? `<div class="segments market-mode" aria-label="Trading activity">
         <button data-market-mode="offers" aria-pressed="${mode === "offers"}">Offers</button>
@@ -124,20 +126,47 @@ function marketBoardView(key) {
     </section>`;
 }
 
-function marketDataStatus() {
-  const updated = new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(Date.parse(marketData.updated));
-  return `<p class="market-item-note">Gameta snapshot · ${escape(updated)}</p>`;
+function updateMarketRefreshTime() {
+  const time = $("#market-refresh-time");
+  if (!time || !marketData) return;
+  const updated = new Date(marketData.updated);
+  const seconds = Math.max(0,Math.floor((Date.now() - updated.getTime()) / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const elapsed = !minutes ? `${seconds}s ago` : hours ? `${hours}h ${minutes % 60}m ago` : `${minutes}m ago`;
+  const localTime = new Intl.DateTimeFormat(undefined,{timeStyle:"short"}).format(updated);
+  time.dateTime = updated.toISOString();
+  time.textContent = `${elapsed} · ${localTime}`;
+  time.title = new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(updated);
 }
 
 function loadNativeMarket() {
   const results = $("#market-native-results");
   if (!results) return;
+  updateMarketRefreshTime();
+  const prior = marketData?.updated;
   readMarketData().then(() => {
-    if (results.isConnected) paintMarketResults();
+    if (!results.isConnected) return;
+    updateMarketRefreshTime();
+    if (prior !== marketData.updated || !results.hasAttribute("data-loaded")) {
+      paintMarketResults();
+      results.setAttribute("data-loaded","");
+    }
   }).catch(() => {
-    if (results.isConnected) results.innerHTML = '<p>Market reports could not load.</p>';
+    if (results.isConnected && !results.hasAttribute("data-loaded")) {
+      results.innerHTML = '<p>Market reports could not load.</p>';
+      $("#market-refresh-time").textContent = "Unavailable";
+    }
   });
 }
+
+window.setInterval(updateMarketRefreshTime,15_000);
+window.setInterval(() => {
+  if (document.visibilityState === "visible") loadNativeMarket();
+},5 * 60_000);
+document.addEventListener("visibilitychange",() => {
+  if (document.visibilityState === "visible") loadNativeMarket();
+});
 
 function marketOpenLink(key, item, entry) {
   const id = entry?.id || String(item);
@@ -231,7 +260,7 @@ function paintMarketResults() {
   const key = state.view, id = state.marketItem;
   const {server,query,mode,limit} = boardFilters[key];
   if (!marketDataFresh()) {
-    results.innerHTML = `<p>This snapshot is over two hours old. <a href="${marketBoards[key].url}" target="_blank" rel="noopener noreferrer">Check Gameta for current results.</a></p>${marketDataStatus()}`;
+    results.innerHTML = `<p>This snapshot is over two hours old. <a href="${marketBoards[key].url}" target="_blank" rel="noopener noreferrer">Check Gameta for current results.</a></p>`;
     return;
   }
   let html;
@@ -246,7 +275,7 @@ function paintMarketResults() {
         ? tradingRequestRow(row) : marketRow(key,row[0],...row[1])).join("")}</ul>` : "<p>No matching reports on this server.</p>"}
       ${rows.length > limit ? `<button class="button outline" data-market-more>Show more ${noun}</button>` : ""}`;
   }
-  results.innerHTML = `${html}${marketDataStatus()}`;
+  results.innerHTML = html;
 }
 
 function handleNativeMarketClick(button) {
