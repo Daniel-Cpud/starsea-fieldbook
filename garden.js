@@ -203,5 +203,5 @@ function shopsView() {
       <p class="garden-note">A Star Code is a visiting address. Gameta publishes the stock reported for shared planets.</p>
     </section>
     <section class="panel span-two"><div class="panel-title"><div><h2>Looking for crop prices?</h2><p>Check live Starmigo Market listings or compare two offers with the harvest calculator.</p></div><button class="button outline" data-view="market">Open Greenmarket</button></div></section>
-  </div>`;
+  </div>${shopIndex()}`;
 }

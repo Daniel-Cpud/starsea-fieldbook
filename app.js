@@ -18,6 +18,7 @@ const counts = new Map();
 for (const entry of entries) counts.set(entry.kind, (counts.get(entry.kind) || 0) + 1);
 const tabs = [
   ["home", "Overview", "✦"], ["catalog", "Field index", "▦"], ["garden", "Garden lab", "❀"],
+  ["atlas", "Starsea atlas", "✧"],
   ["planner", "Daily planner", "☑"], ["market", "Greenmarket", "♧"], ["shops", "Daily shops", "✧"]
 ];
 const locales = {
@@ -150,8 +151,8 @@ function navigate(view, { kind = "", query = "", scroll = true } = {}) {
 function renderNav() {
   const nav = $("#nav");
   if (!nav.children.length) {
-    nav.innerHTML = `<p>EXPLORE</p>` + tabs.slice(0, 3).map(navLink).join("")
-      + `<p>YOUR FIELDKIT</p>` + tabs.slice(3).map(navLink).join("");
+    nav.innerHTML = `<p>EXPLORE</p>` + tabs.slice(0, 4).map(navLink).join("")
+      + `<p>YOUR FIELDKIT</p>` + tabs.slice(4).map(navLink).join("");
   }
   for (const link of nav.querySelectorAll("a")) {
     if (link.dataset.view === state.view) link.setAttribute("aria-current", "page");
@@ -180,7 +181,7 @@ function home() {
     <div class="hero-caption"><span>✦</span> THE STARSEA AWAITS</div>
   </section>
   <div class="quick-grid">
-    ${quick("catalog", "✧", fmt(entries.length) + " catalog entries", "Browse every discovery in the snapshot", "lilac")}
+    ${quick("atlas", "✧", "Starsea atlas", "Find islets, creatures, and materials", "lilac")}
     ${quick("garden", "❀", "Garden lab", "Plan flower crosses and crop layouts", "mint")}
     ${quick("shops", "✧", "Daily shops", "Browse stock on visiting planets", "butter")}
   </div>
@@ -269,6 +270,7 @@ function planner() {
         <label class="select"><span class="sr-only">Birthday month</span><select id="birth-month">${Array.from({ length: 12 }, (_, month) => `<option value="${month}" ${month === state.month ? "selected" : ""}>${monthName(month)}</option>`).join("")}</select></label></div>
         ${birthdays.length ? `<div class="birthday-list">${birthdays.map((entry) => `<button class="line" data-open="${escape(entry.id)}"><span class="mini-art butter">${imageFor(entry)}</span><strong>${escape(nameOf(entry))}</strong><span>${monthName(state.month)} ${entry.birthday.day}</span></button>`).join("")}</div>` : "<p class='muted'>No birthdays recorded this month.</p>"}
       </section>
+      ${giftFinder()}
       <section class="panel span-two"><div class="panel-title"><div><h2>Crafting list</h2><p>Ingredient totals for the recipe batches you add.</p></div><button class="button outline" data-kind-link="recipe">Find recipes</button></div>
       ${recipes.length ? `<div class="two-col craft-grid"><div><h3>Recipes</h3>${recipes.map(([id, n]) => `<div class="craft-line"><button class="text-btn" data-open="${escape(id)}">${escape(nameOf(byId.get(id)))}</button><span>× ${n}</span><button class="text-btn" data-remove-recipe="${escape(id)}" aria-label="Remove ${escape(nameOf(byId.get(id)))}">×</button></div>`).join("")}</div>
       <div><h3>Materials</h3>${[...ingredients.values()].map(({ material, qty }) => `<div class="craft-line"><span>${materialHtml(material)}</span><strong>× ${fmt(qty)}</strong></div>`).join("")}</div></div>` : "<p class='muted'>Open a recipe and add it to your crafting list.</p>"}
@@ -354,6 +356,7 @@ function showEntry(id) {
       <ul>${entry.materials.map((material) => `<li>${materialHtml(material)} <strong>× ${escape(material.qty ?? 1)}</strong></li>`).join("")}</ul>
       <form id="add-recipe"><input type="hidden" name="entry" value="${escape(id)}"><label>Batches <input type="number" name="batches" min="1" max="999" value="1" required></label>
       <button class="button primary">Add to crafting list</button></form></section>` : ""}
+    ${entryReferences(entry)}
     ${fields || extras ? `<dl class="facts">${fields}${extras}</dl>` : ""}
     ${typeof entry.notes === "string" ? `<div class="entry-notes">${entry.notes.split(/\n\s*\n/).map((part) => `<p>${escape(part)}</p>`).join("")}</div>` : ""}
     </div>`;
@@ -372,6 +375,7 @@ function render(animate = false) {
   }
   if (state.view === "planner") main.innerHTML = planner();
   if (state.view === "garden") main.innerHTML = gardenView();
+  if (state.view === "atlas") main.innerHTML = atlasView();
   if (state.view === "shops") main.innerHTML = shopsView();
   if (state.view === "market") {
     main.innerHTML = market();
@@ -379,7 +383,7 @@ function render(animate = false) {
   }
   if (animate) {
     reveal(main.querySelectorAll(
-      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .featured > .section-head, .featured .card, :scope > .two-col > .panel"
+      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .featured > .section-head, .featured .card, :scope > .two-col > .panel, .atlas-shell, .shop-index"
     ));
   }
 }
@@ -437,6 +441,7 @@ document.addEventListener("click", (event) => {
   }
   if (data.open) showEntry(data.open);
   if (state.view === "garden") handleGardenButton(button);
+  if (state.view === "atlas" || state.view === "shops") handleFieldClick(button);
   if (data.removeRecipe) {
     delete state.basket[data.removeRecipe];
     persist();
@@ -473,6 +478,7 @@ document.addEventListener("submit", (event) => {
   }
 });
 document.addEventListener("input", (event) => {
+  handleFieldInput(event.target);
   if (event.target.id === "catalog-query") {
     state.query = event.target.value;
     state.page = 1;
@@ -489,6 +495,7 @@ document.addEventListener("input", (event) => {
 document.addEventListener("change", (event) => {
   const input = event.target;
   if (state.view === "garden") handleGardenSelect(input);
+  handleFieldChange(input);
   if (input.id === "locale") {
     state.locale = input.value;
     persist();

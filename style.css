@@ -302,3 +302,64 @@ button.garden-item:hover{transform:translateY(-3px);border-color:#bca2df}
 .fertilizers p{font-size:.89rem;margin-top:4px}
 @media (prefers-reduced-motion:reduce){button.garden-item:hover{transform:none}}
 .motion-paused button.garden-item:hover{transform:none}
+
+/* Voyage atlas and field references */
+.atlas-shell{border:1px solid var(--line);border-radius:18px;background:#fff;padding:14px;box-shadow:var(--shadow)}
+.atlas-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.atlas-filter{margin-right:0;max-width:275px}
+.atlas-columns{display:grid;grid-template-columns: minmax(0,1.22fr) minmax(0,.88fr);gap:13px;align-items:start}
+.voyage-chart{position:relative;isolation:isolate;overflow:hidden;min-height:290px;aspect-ratio:1.55;border-radius:14px;
+   background:radial-gradient(ellipse at 68% 23%,#60448b 0%,transparent 62%),radial-gradient(ellipse at 36% 63%,#463469 10%,#251939 72%);
+   border:1px solid #34234f;box-shadow:inset 0 0 38px #19112f65}
+.voyage-chart.taffeh-t31{background:radial-gradient(ellipse at 72% 24%,#786179,transparent 58%),radial-gradient(ellipse at 40% 74%,#513859,#251939 75%)}
+.voyage-chart.season-of-snowfall-h84{background:radial-gradient(ellipse at 63% 28%,#52719c,transparent 64%),radial-gradient(ellipse at 40% 72%,#415281,#201a3b 80%)}
+.voyage-chart::before,.voyage-chart::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background-image:
+   radial-gradient(circle,#fff6cba8 1px,transparent 2.2px),radial-gradient(circle,#dbb6ff92 1px,transparent 1.8px),radial-gradient(circle,#fff6ffc2 .7px,transparent 1.3px);
+   background-size:98px 87px,71px 105px,55px 69px;background-position:11px 20px,21px 38px,36px 13px}
+.voyage-chart::after{mask-image:linear-gradient(140deg,transparent 12%,#000 46%,transparent 85%);transform:translate(12px,15px);animation:chart-glow 7s ease-in-out infinite alternate}
+.chart-orbit{position:absolute;inset:19% 11% 22% 12%;border:1px dashed #e2c6ff6a;border-radius:50%;transform:rotate(-17deg);pointer-events:none}
+.chart-orbit::after{content:"";position:absolute;inset:11% -4%;border:1px solid #e4c6ff27;border-radius:50%}
+.voyage-pin,.voyage-faded{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%)}
+.voyage-pin{display:grid;place-items:center;width:37px;height:37px;padding:0;border-radius:50%;border:1px solid #e2c6ff9e;background:#211432;color:#ffe4a8;font-size:1.11rem;box-shadow:0 0 12px #dbb2fa55;transition:scale .22s cubic-bezier(.16,1,.3,1),box-shadow .22s,border-color .22s}
+.voyage-pin[aria-pressed=true]{background:#e8d7ff;color:#2d1f45;border-color:#ffe2a0;box-shadow:0 0 0 3px #f7de8e65,0 0 23px #fff0c8b3;z-index:1;scale:1.12}
+.voyage-pin:hover{scale:1.14;border-color:#ffe9b7;z-index:2}
+.voyage-faded{color:#d3bee888;font-size:1.45rem}
+@keyframes chart-glow{from{opacity:.16}to{opacity:.72}}
+.atlas-matches{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.atlas-matches button{font-size:.82rem;border:1px solid var(--line);border-radius:9px;padding:5px 8px;background:#fff}
+.atlas-matches button[aria-pressed=true]{background:#eee3ff;color:#4f326e;font-weight:800}
+.atlas-list{padding:0 3px}
+.atlas-list .line{padding:7px;min-height:40px;border-radius:7px}
+.atlas-list .line[aria-pressed=true]{background:#f1e9ff}
+.atlas-list .line small{color:var(--muted);margin-left:auto;text-align:right}
+.atlas-list-icon{width:24px;text-align:center;flex:none}
+.atlas-detail{background:linear-gradient(135deg,#fff,#fbf7ff)}
+.atlas-detail h2{margin:5px 0}
+.atlas-detail h3{margin-top:11px;font-size:1.05rem}
+.voyage-unlock{margin-top:9px}
+.voyage-tiers{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.voyage-tiers span{background:#eae0ff;color:#4e376d;font-size:.81rem;font-weight:800;border-radius:99px;padding:4px 8px}
+.gift-display{display:grid;grid-template-columns:minmax(90px,130px) 1fr;gap:12px;align-items:start}
+.gift-profile .garden-art{height:83px}
+.gift-display .garden-gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr))}
+.shop-index{margin-top:15px}
+.stock-list{display:grid;gap:5px}
+.stock-row{display:grid;grid-template-columns:42px minmax(0,1fr) max-content;gap:9px;align-items:center;padding:8px 9px;border:1px solid var(--line);border-radius:10px}
+.stock-row:nth-child(even){background:#fbf8ff}
+.stock-row h3{font-size:1rem}
+.stock-row p{font-size:.83rem}
+.stock-row>b{color:#694695;font-size:.9rem;text-align:right}
+.stock-more{margin-top:12px}
+.entry-reference{padding:10px 12px;margin:12px 0;border-radius:11px;background:#f8f2ff;border:1px solid var(--line);font-size:.91rem}
+.entry-reference h3{font-size:1rem;margin-bottom:4px}
+.entry-reference ul{padding-left:18px;margin:0}
+.motion-paused .voyage-pin{scale:1}
+@media (prefers-reduced-motion:reduce){.voyage-pin{scale:1}}
+@media (max-width:760px){
+  .atlas-columns{grid-template-columns:1fr}
+  .atlas-filter{max-width:none}
+  .voyage-chart{min-height:225px}
+  .voyage-pin{width:31px;height:31px}
+  .stock-row{grid-template-columns:36px minmax(0,1fr)}
+  .stock-row>b{grid-column:2;text-align:left}
+}
