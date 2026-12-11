@@ -81,7 +81,7 @@ main{width:min(1460px,100%);margin:0 auto;padding:26px clamp(18px,3vw,42px) 25px
 .card:hover{transform:translateY(-3px);border-color:#d0ad82}
 .card-open{border:0;background:transparent;text-align:left;display:flex;flex-direction:column;width:100%;padding:6px;border-radius:15px;height:100%}
 .card-art,.mini-art,.entry-banner{position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden}
-.card-art{width:100%;height:113px;border-radius:10px;background-image:radial-gradient(ellipse at 42% 42%,#fff9,transparent 71%)}
+.card-art{width:100%;height:126px;border-radius:11px;background-image:radial-gradient(ellipse at 42% 42%,#fff9,transparent 71%)}
 .card-art img,.entry-banner img,.mini-art img{position:absolute;z-index:1;object-fit:contain;filter:drop-shadow(0 6px 5px #63402a32)}
 .card-art img{width:72%;height:83%}
 .art-fallback{font-size:2rem;color:#795d44}
@@ -617,9 +617,9 @@ button.market-request-item:hover{background:#f8ecd5}
   background-image:linear-gradient(130deg,#ed8eb4,#f6cf73 36%,#86d8b8 68%,#a28cdd);
 }
 [data-item-rarity] .art-fallback{color:#352921}
-.rarity-legend{display:flex;flex-wrap:wrap;gap:4px 11px;margin:6px 0 8px;padding:0;list-style:none;color:var(--muted);font-size:.77rem}
-.rarity-legend li{display:inline-flex;align-items:center;gap:4px}
-.rarity-legend span{width:15px;height:15px;border:1px solid var(--rarity-edge);border-radius:4px}
+.rarity-legend{display:flex;flex-wrap:wrap;gap:6px 8px;margin:8px 0 10px;padding:0;list-style:none;color:#6d523a;font-size:.78rem}
+.rarity-legend li{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;border:1px solid #eadcc6;border-radius:999px;background:#fffdf8;font-weight:700}
+.rarity-legend span{width:13px;height:13px;border:1px solid var(--rarity-edge);border-radius:50%;flex:none}
 .market-art[data-item-rarity],.craft-output-art[data-item-rarity]{border-color:var(--rarity-edge)}
 .islet-feature[data-item-rarity]{border-radius:6px}
 .plot-a{--plot-role:#bacda8}.plot-b{--plot-role:#a4bbaf}.plot-p{--plot-role:#bf8b56}.plot-s{--plot-role:#dcad9f}

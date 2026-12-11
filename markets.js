@@ -228,8 +228,7 @@ function marketShortcuts(entry) {
   const hasShopSource = shopSources.get(entry.id)?.some((offer) => offer.vendor === "Glenn’s Goods");
   const links = [
     ["market","Greenmarket prices",marketCrops.includes(entry.id)],
-    ["shops",available("shops") ? "Glenn’s stock" : "Check Glenn’s stock",hasShopSource || available("shops")],
-    ["trading","Trading offers",available("trading")]
+    ["shops",available("shops") ? "Glenn’s stock" : "Check Glenn’s stock",hasShopSource || available("shops")]
   ];
   return links.filter(([, , visible]) => visible).map(([key,label]) =>
     `<a class="source-badge" href="${viewHash(key,entry.id)}" data-view="${key}" data-market-item="${escape(entry.id)}"><span aria-hidden="true"></span>${label}</a>`).join("");
