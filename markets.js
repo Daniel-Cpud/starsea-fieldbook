@@ -382,6 +382,9 @@ function glennPaginator(page,pages,label) {
 
 function glennListing() {
   const rows = glennRows();
+  const region = glennRegion(boardFilters.shops.server);
+  const codesReady = Object.values(region?.codes || {}).filter((codes) => codes.length).length;
+  const coverage = region ? `<p class="result-meta">${fmt(codesReady)} of ${fmt(Object.keys(region.items).length)} items with Star Codes on this server</p>` : "";
   const pages = Math.ceil(rows.length / marketPageSize);
   const page = Math.max(1,Math.min(pages,glennBrowse.page));
   glennBrowse.page = page;
@@ -394,6 +397,7 @@ function glennListing() {
     <p class="result-meta" id="glenn-page-status" role="status" tabindex="-1">${rows.length
       ? `${fmt(first + 1)}–${fmt(Math.min(first + marketPageSize,rows.length))} of ${fmt(rows.length)} ${rows.length === 1 ? "item" : "items"} · Page ${page} of ${pages}${glennBrowse.order ? " · Random order" : ""}`
       : "No matching reports on this server."}</p>
+    ${coverage}
     ${glennPaginator(page,pages,"Glenn’s pages above listings")}</div>
     ${rows.length ? `<ul class="native-market-list">${rows.slice(first,first + marketPageSize)
       .map((row) => marketRow("shops",row[0],...row[1])).join("")}</ul>` : ""}

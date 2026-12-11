@@ -4,14 +4,16 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.error import URLError
+from threading import Event, Lock
+from time import monotonic, sleep
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 SITE = "https://gameta.gg/petit-planet"
 USER_AGENT = "StarseaFieldbook/1.0"
 SERVERS = ("us", "eu", "asia", "cht")
 CROPS = (30215, 120027, 120082)
-SHOP_DETAIL_LIMIT = 6
+SHOP_DETAIL_LIMIT = 12
 RACK_DETAIL_LIMIT = 6
 DETAIL_INTERVAL = 3600
 CATALOG_INTERVAL = 24 * 3600
@@ -88,11 +90,20 @@ def trading_requests(payload, server):
     ]
 
 
-def try_details(kind, server, item):
+def try_details(kind, server, item, throttled, request_lock, next_request):
     field, quantity = ("sellers", "stock") if kind == "planets/glenn" else ("racks", "n")
+    with request_lock:
+        if throttled.is_set():
+            return item, None
+        sleep(max(0, next_request[0] - monotonic()))
+        if throttled.is_set():
+            return item, None
+        next_request[0] = monotonic() + 0.5
     try:
         return item, code_rows(load_board(kind + "/item", server, int(item)), field, quantity)
     except (URLError, TimeoutError, ValueError, KeyError) as error:
+        if isinstance(error, HTTPError) and error.code == 429:
+            throttled.set()
         print(f"Skipped {kind} item {item} on {server}: {error}")
         return item, None
 
@@ -108,6 +119,9 @@ def refresh_snapshot(previous, now):
     snapshot = {"glenn": {}, "market": {}, "trade": {},
                 "lastCodeSample": last_sample, "lastCatalogRefresh": last_catalog}
     details = []
+    throttled = Event()
+    request_lock = Lock()
+    next_request = [0]
     with ThreadPoolExecutor(max_workers=3) as pool:
         jobs = {(kind, server): pool.submit(load_board, kind, server)
                 for kind in kinds for server in SERVERS}
@@ -118,19 +132,25 @@ def refresh_snapshot(previous, now):
             shop_items, trade_items = stock(shops), stock(trade)
 
             old_shops = previous.get("glenn", {}).get(server, {})
-            old_codes = old_shops.get("codes", {}) if old_shops.get("restock") == shops["restock"] else {}
+            same_restock = old_shops.get("restock") == shops["restock"]
+            old_codes = old_shops.get("codes", {}) if same_restock else {}
             shop_codes = {item: rows for item, rows in old_codes.items()
                           if item in shop_items and item in old_shops["items"]
                           and old_shops["items"][item][0] == shop_items[item][0]
                           and (old_shops["items"][item][1] == shop_items[item][1]
                                or (rows and old_shops["items"][item][1] < shop_items[item][1]))}
+            cursor = old_shops.get("codeCursor", 0) if same_restock else 0
             if shops["restock"] <= now:
                 shop_codes.clear()
             else:
-                # Move through unsampled stock on every run with a fixed budget per region.
-                pending = sorted(shop_items.keys() - shop_codes.keys(), key=int)
+                # Resume after the last batch so a failed item cannot block later stock.
+                pending = sorted(shop_items.keys() - shop_codes.keys(),
+                                 key=lambda item: (int(item) <= cursor, int(item)))
                 for item in pending[:SHOP_DETAIL_LIMIT]:
-                    details.append((shop_codes, pool.submit(try_details, "planets/glenn", server, item)))
+                    details.append((shop_codes, pool.submit(try_details, "planets/glenn", server, item,
+                                                           throttled, request_lock, next_request)))
+                if pending:
+                    cursor = int(pending[min(len(pending), SHOP_DETAIL_LIMIT) - 1])
 
             old_trade = previous.get("trade", {}).get(server, {})
             rack_codes = {}
@@ -141,12 +161,14 @@ def refresh_snapshot(previous, now):
                     offset = int(now // DETAIL_INTERVAL) % len(tail)
                     tail = tail[offset:] + tail[:offset]
                 for item in (priority + tail)[:RACK_DETAIL_LIMIT]:
-                    details.append((rack_codes, pool.submit(try_details, "trading/offers", server, item)))
+                    details.append((rack_codes, pool.submit(try_details, "trading/offers", server, item,
+                                                           throttled, request_lock, next_request)))
             else:
                 rack_codes = {item: rows for item, rows in old_trade.get("codes", {}).items()
                               if item in trade_items and old_trade["items"].get(item) == trade_items[item]}
 
-            snapshot["glenn"][server] = {"restock": shops["restock"], "items": shop_items, "codes": shop_codes}
+            snapshot["glenn"][server] = {"restock": shops["restock"], "items": shop_items,
+                                         "codes": shop_codes, "codeCursor": cursor}
             snapshot["market"][server] = crop_offers(market, now)
             snapshot["trade"][server] = {"items": trade_items, "codes": rack_codes,
                                          "requests": trading_requests(requests, server)}
@@ -166,7 +188,10 @@ def refresh_snapshot(previous, now):
                 if not snapshot["itemNames"] or not snapshot["itemCategories"]:
                     raise
                 print(f"Using previous item catalog: {error}")
-    print(f"Fetched {len(jobs)} board feeds; sampled {len(details)} item code lists.")
+    print(f"Fetched {len(jobs)} board feeds; queued {len(details)} item code lookups.")
+    for server, shops in snapshot["glenn"].items():
+        usable = sum(bool(rows) for rows in shops["codes"].values())
+        print(f"Glenn {server}: {usable}/{len(shops['items'])} items have Star Codes")
     return snapshot
 
 
