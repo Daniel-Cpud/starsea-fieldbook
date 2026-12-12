@@ -906,7 +906,8 @@ button.market-request-item:hover{background:#f8ecd5}
 .bp-step{display:grid;grid-template-rows:auto auto 1fr;gap:4px;padding:9px 6px 10px;border:1px solid #e6d6bf;border-radius:11px;background:#fffdf8;text-align:center}
 .bp-step.pass{border-color:#c89c6d;background:linear-gradient(160deg,#fff6e2,#f7e6c9)}
 .bp-lv{display:inline-block;justify-self:center;padding:2px 8px;border-radius:999px;background:#f0dfc5;color:#714a27;font-size:.65rem;letter-spacing:.03em}
-.bp-cost{font-size:.64rem;font-weight:800;color:#8a6a4c}
+.bp-cost{display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:.64rem;font-weight:800;color:#8a6a4c}
+.bp-coin{width:18px;height:18px;flex:none;object-fit:contain}
 .bp-cost i{font-style:normal;font-weight:600;color:#a58a6b}
 .bp-reward{display:grid;justify-items:center;gap:2px;min-width:0}
 .bp-reward-art{display:grid;place-items:center;width:58px;height:58px;margin:1px auto 2px}
@@ -916,7 +917,7 @@ button.market-request-item:hover{background:#f8ecd5}
 .bp-reward-qty{font-size:.62rem;color:#8a6a4c;font-weight:800}
 .bp-pass-tag{margin-top:2px;padding:2px 5px;border-radius:6px;background:#7f4f2a;color:#fff;font-size:.56rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
 .bp-foot{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;padding:7px 12px;border-top:1px solid #efe2cf;background:#fffcf5;font-size:.68rem;color:#8a6a4c}
-.bp-foot b{margin-left:auto;color:#6b4a2e}
+.bp-foot b{display:inline-flex;align-items:center;gap:4px;margin-left:auto;color:#6b4a2e}
 .season-islet-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .season-islet{display:grid;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--shadow);text-align:left;font:inherit;color:inherit;cursor:pointer}
 .season-islet-art{position:relative;display:block;aspect-ratio:16/10;background:#e9f0f2;overflow:hidden}

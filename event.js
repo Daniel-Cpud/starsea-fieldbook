@@ -115,6 +115,7 @@
   const esc = (value) => escape(value);
   const fact = (entry, label) => entry?.extra?.find((item) => item.label === label)?.value || "";
   const gametaArt = (path, width = 640, quality = 78) => path ? `https://gameta.gg/petit-planet/_ipx/w_${width}&q_${quality}${path}` : "";
+  const archibooIcon = `<img class="bp-coin" src="https://cdn.miracleparade.com/icons/currency/snowspring-archiboo.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
 
   function statusCopy(now) {
     if (now < event.start) return { label: "In arrivo", detail: "Apre l'11 dicembre" };
@@ -185,14 +186,14 @@
       if (level === 12) {
         return `<div class="bp-step pass" title="Solo Travel Pass">
           <b class="bp-lv">Lv. 12</b>
-          <span class="bp-cost">${costs[index]} <i>Archiboo</i></span>
+          <span class="bp-cost">${archibooIcon}${costs[index]} <i>Archiboo</i></span>
           <span class="bp-reward"><span class="bp-reward-art">${pngMarkup("currency.200009")}</span><span class="bp-reward-name">Mirabell</span><span class="bp-reward-qty">x1</span></span>
           <span class="bp-pass-tag">Travel Pass</span>
         </div>`;
       }
       return `<div class="bp-step" title="Lv. ${level}: ${esc(rewards[neighbor.key][index])}">
         <b class="bp-lv">Lv. ${level}</b>
-        <span class="bp-cost">${costs[index]} <i>Archiboo</i></span>
+        <span class="bp-cost">${archibooIcon}${costs[index]} <i>Archiboo</i></span>
         ${rewardChip(rewards[neighbor.key][index])}
       </div>`;
     }).join("");
@@ -202,7 +203,7 @@
         <div><p class="eyebrow">TRACK GRATUITO</p><h3>${entry ? esc(nameOf(entry)) : esc(neighbor.id)}</h3><small>${esc(role)}</small></div>
       </header>
       <div class="bp-rail" role="list">${steps}</div>
-      <footer class="bp-foot"><span>11 tappe gratis</span><b>${fmt(totalFree)} Archiboo</b><span>Lv. 12 solo pass</span></footer>
+      <footer class="bp-foot"><span>11 tappe gratis</span><b>${archibooIcon}${fmt(totalFree)} Archiboo</b><span>Lv. 12 solo pass</span></footer>
     </article>`;
   }
 
