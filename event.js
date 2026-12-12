@@ -16,33 +16,68 @@
   const costs = [6, 6, 6, 10, 10, 10, 10, 10, 10, 11, 12, 13];
   const totalFree = costs.slice(0, 11).reduce((sum, value) => sum + value, 0);
   const rewards = {
-    heyu: [
-      "Lucasprout x10", "Moonlit Crane Scroll Stand", "Dough x1,000", "Lucasprout x10",
-      "Crane Stance", "Sea Whistle x1", "Lucasprout x10", "Cloudborne Crane Towel Turban",
-      "Dough x1,000", "Lucasprout x10", "Soaring Cranes"
-    ],
-    medowlyn: [
-      "Lucasprout x10", "Florium Waltz Pillar", "Dough x1,000", "Lucasprout x10",
-      "Brush Hair", "Sea Whistle x1", "Lucasprout x10", "Winter Banquet Shoes",
-      "Dough x1,000", "Lucasprout x10", "Drowsy Cloudlet"
-    ],
-    rebella: [
-      "Lucasprout x10", "Azure Fluorite Steps", "Dough x1,000", "Lucasprout x10",
-      "Rawr Rawr", "Sea Whistle x1", "Lucasprout x10", "Lumenite Miner's Hat",
-      "Dough x1,000", "Lucasprout x10", "Iridescent Cliffs"
-    ]
+    heyu: {
+      free: [
+        "Lucasprout x10", "Moonlit Crane Scroll Stand", "Dough x1,000", "Lucasprout x10",
+        "Crane Stance", "Sea Whistle x1", "Lucasprout x10", "Cloudborne Crane Towel Turban",
+        "Dough x1,000", "Lucasprout x10", "Soaring Cranes", "-"
+      ],
+      pass: [
+        "Cloudborne Crane Feather Fan", "Lucasprout x10", "Sea Whistle x1", "Plum-Perched Crane Rock",
+        "Lucasprout x10", "Dough x2,000", "Moonlit Crane & Plum Pavilion", "Lucasprout x10",
+        "Sea Whistle x1", "Cloudborne Crane Bathrobe", "Lucasprout x10", "Mirabell x1"
+      ]
+    },
+    medowlyn: {
+      free: [
+        "Lucasprout x10", "Florium Waltz Pillar", "Dough x1,000", "Lucasprout x10",
+        "Brush Hair", "Sea Whistle x1", "Lucasprout x10", "Winter Banquet Shoes",
+        "Dough x1,000", "Lucasprout x10", "Drowsy Cloudlet", "-"
+      ],
+      pass: [
+        "Winter Banquet Headband", "Lucasprout x10", "Sea Whistle x1", "Florium Secret Bench",
+        "Lucasprout x10", "Dough x2,000", "Florium Gift Sleigh", "Lucasprout x10",
+        "Sea Whistle x1", "Winter Banquet Dress", "Lucasprout x10", "Mirabell x1"
+      ]
+    },
+    rebella: {
+      free: [
+        "Lucasprout x10", "Azure Fluorite Steps", "Dough x1,000", "Lucasprout x10",
+        "Rawr Rawr", "Sea Whistle x1", "Lucasprout x10", "Lumenite Miner's Hat",
+        "Dough x1,000", "Lucasprout x10", "Iridescent Cliffs", "-"
+      ],
+      pass: [
+        "Lumenite Mattock", "Lucasprout x10", "Sea Whistle x1", "Azure Fluorite Arch",
+        "Lucasprout x10", "Dough x2,000", "Azure Mattock in the Stone", "Lucasprout x10",
+        "Sea Whistle x1", "Lumenite Gloves", "Lucasprout x10", "Mirabell x1"
+      ]
+    }
   };
 
   const rewardArt = {
     "Lucasprout x10": "currency.200010",
     "Sea Whistle x1": "currency.200029",
     "Dough x1,000": "currency.200002",
+    "Dough x2,000": "currency.200002",
+    "Mirabell x1": "currency.200009",
     "Moonlit Crane Scroll Stand": "furniture.2231",
+    "Plum-Perched Crane Rock": "furniture.2232",
+    "Moonlit Crane & Plum Pavilion": "furniture.2230",
     "Florium Waltz Pillar": "furniture.2226",
+    "Florium Secret Bench": "furniture.2229",
+    "Florium Gift Sleigh": "furniture.2225",
     "Azure Fluorite Steps": "furniture.2221",
+    "Azure Fluorite Arch": "furniture.2222",
+    "Azure Mattock in the Stone": "furniture.2220",
+    "Lumenite Mattock": "item.61386",
     "Cloudborne Crane Towel Turban": "clothing.61383",
+    "Cloudborne Crane Feather Fan": "clothing.61384",
+    "Cloudborne Crane Bathrobe": "clothing.61385",
+    "Winter Banquet Headband": "clothing.61380",
+    "Winter Banquet Dress": "clothing.61381",
     "Winter Banquet Shoes": "clothing.61382",
-    "Lumenite Miner's Hat": "clothing.61387"
+    "Lumenite Miner's Hat": "clothing.61387",
+    "Lumenite Gloves": "clothing.61388"
   };
   const rewardGlyph = {
     "Crane Stance": "&#10022;",
@@ -183,34 +218,31 @@
     const role = fact(entry, "Role") || neighbor.fallbackRole;
     const steps = Array.from({ length: 12 }, (_, index) => {
       const level = index + 1;
-      if (level === 12) {
-        return `<div class="bp-step pass" title="Solo Travel Pass">
-          <b class="bp-lv">Lv. 12</b>
-          <span class="bp-cost">${archibooIcon}${costs[index]} <i>Archiboo</i></span>
-          <span class="bp-reward"><span class="bp-reward-art">${pngMarkup("currency.200009")}</span><span class="bp-reward-name">Mirabell</span><span class="bp-reward-qty">x1</span></span>
-          <span class="bp-pass-tag">Travel Pass</span>
-        </div>`;
-      }
-      return `<div class="bp-step" title="Lv. ${level}: ${esc(rewards[neighbor.key][index])}">
+      const free = rewards[neighbor.key].free[index];
+      const paid = rewards[neighbor.key].pass[index];
+      return `<div class="bp-step${level === 12 ? " pass" : ""}" title="Lv. ${level}">
         <b class="bp-lv">Lv. ${level}</b>
         <span class="bp-cost">${archibooIcon}${costs[index]} <i>Archiboo</i></span>
-        ${rewardChip(rewards[neighbor.key][index])}
+        <span class="bp-rewards">
+          <span class="bp-slot"><em>Free</em>${free === "-" ? '<span class="bp-none">Nessuna</span>' : rewardChip(free)}</span>
+          <span class="bp-slot pass"><em>Pass</em>${rewardChip(paid)}</span>
+        </span>
       </div>`;
     }).join("");
     return `<article class="bp-card">
       <header class="bp-head">
         <span class="bp-portrait">${entry ? imageFor(entry) : ""}</span>
-        <div><p class="eyebrow">TRACK GRATUITO</p><h3>${entry ? esc(nameOf(entry)) : esc(neighbor.id)}</h3><small>${esc(role)}</small></div>
+        <div><p class="eyebrow">TRACK STAGIONALE</p><h3>${entry ? esc(nameOf(entry)) : esc(neighbor.id)}</h3><small>${esc(role)}</small></div>
       </header>
       <div class="bp-rail" role="list">${steps}</div>
-      <footer class="bp-foot"><span>11 tappe gratis</span><b>${archibooIcon}${fmt(totalFree)} Archiboo</b><span>Lv. 12 solo pass</span></footer>
+      <footer class="bp-foot"><span>11 reward free</span><b>${archibooIcon}${fmt(totalFree)} Archiboo</b><span>Pass opzionale</span></footer>
     </article>`;
   }
 
   function passSection() {
     return `<section class="event-section" id="event-pass">
       <div class="section-head"><div><p class="eyebrow">REWARD TRACKS</p><h2>Heyu, Medowlyn e Rebella</h2>
-        <p>33 ricompense gratis, ${fmt(totalFree)} Archiboo per vicino. Il Lv. 12 e solo Travel Pass.</p></div></div>
+        <p>Due reward per livello: Free e Travel Pass. Le 33 free costano ${fmt(totalFree)} Archiboo per vicino.</p></div></div>
       <div class="bp-grid">${event.neighbors.map(passTrack).join("")}</div>
     </section>`;
   }
