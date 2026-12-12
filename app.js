@@ -15,7 +15,8 @@ const groups = {
   "outfit-set": ["Outfit sets", "rose"], guide: ["Guides", "blue"]
 };
 const tabs = [
-  ["home", "Overview", "planetoid.hexia"], ["catalog", "Omnidex", "critter.41001"],
+  ["home", "Overview", "planetoid.hexia"], ["event", "Season of Snowfall", "currency.200008"],
+  ["catalog", "Omnidex", "critter.41001"],
   ["garden", "Garden Lab", "crop.30220"], ["atlas", "Starsea Atlas", "planetoid.tafa"],
   ["gifts", "Neighbor gifts", "neighbor.12"], ["craft", "Crafting Guide", "recipe.111101"],
   ["kitchen", "Kitchen Menu", "recipe.2010024"],
@@ -199,8 +200,9 @@ function navigate(view, { kind = "fish", query = "", scroll = true, marketItem =
 function renderNav() {
   const nav = $("#nav");
   if (!nav.children.length) {
-    nav.innerHTML = `<p>EXPLORE</p>` + tabs.slice(0, 7).map(navLink).join("")
-      + `<p>MARKET BOARDS</p>` + tabs.slice(7).map(navLink).join("");
+    const boardStart = tabs.findIndex(([key]) => ["market", "shops", "trading"].includes(key));
+    nav.innerHTML = `<p>EXPLORE</p>` + tabs.slice(0, boardStart).map(navLink).join("")
+      + `<p>MARKET BOARDS</p>` + tabs.slice(boardStart).map(navLink).join("");
   }
   for (const link of nav.querySelectorAll("a")) {
     if (link.dataset.view === state.view) link.setAttribute("aria-current", "page");
@@ -373,6 +375,7 @@ function render(animate = false) {
     main.innerHTML = home();
     loadMarketSlide();
   }
+  if (state.view === "event" && typeof window.eventView === "function") main.innerHTML = window.eventView();
   if (state.view === "catalog") {
     main.innerHTML = catalogView();
     renderResults(animate);
@@ -389,7 +392,7 @@ function render(animate = false) {
   }
   if (animate) {
     reveal(main.querySelectorAll(
-      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .live-carousel > .section-head, .neighbor-cards .card, :scope > .two-col > .panel, .atlas-detail, .atlas-card-list li:nth-child(-n+6), .garden-section:first-child .garden-combo:nth-child(-n+6)"
+      ":scope > .section-head, :scope > .filters, :scope > .segments, .hero-copy > *, .quick, .live-carousel > .section-head, .neighbor-cards .card, :scope > .two-col > .panel, .atlas-detail, .atlas-card-list li:nth-child(-n+6), .garden-section:first-child .garden-combo:nth-child(-n+6), .event-hero, .event-facts, .event-section, .event-neighbor-card"
     ));
   }
 }
@@ -540,6 +543,7 @@ document.addEventListener("input", (event) => {
 });
 document.addEventListener("change", (event) => {
   const input = event.target;
+  if (marketBoards[state.view]) handleNativeMarketChange(input);
   if (state.view === "craft") handleCraftChange(input);
   if (state.view === "catalog") dexFilterChanged(input);
   if (input.id === "locale") {

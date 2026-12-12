@@ -12,7 +12,10 @@ let marketSlide = Math.floor(Math.random() * marketSlides.length);
 const currentMarketSlide = () => marketSlides[marketSlide];
 const marketPageSize = 24;
 const glennDepartments = ["General Goods", "Gardening", "Planet Building"];
-const boardFilters = Object.fromEntries(marketSlides.map((key) => [key,{server:"eu", query:"", limit:marketPageSize, mode:"offers", department:"", kind:""}]));
+const boardFilters = Object.fromEntries(marketSlides.map((key) => [key,{
+  server:"eu", query:"", limit:marketPageSize, mode:"offers", department:"", kind:"",
+  rarity:"", price:"", sort:"stock", codes:false
+}]));
 const glennBrowse = {page:1, order:null};
 const marketPollInterval = 5 * 60_000;
 const publishedMarketData = "https://raw.githubusercontent.com/Daniel-Cpud/starsea-fieldbook/market-data/market-stock.json";
@@ -295,6 +298,28 @@ function updateMarketCategories() {
   if (controls && marketData) controls.innerHTML = marketCategoryControls(state.view);
 }
 
+function marketAdvancedFilters(key) {
+  const filters = boardFilters[key];
+  if (key === "trading" && filters.mode === "requests") return "";
+  const option = (field,value,label) =>
+    `<option value="${escape(value)}" ${filters[field] === value ? "selected" : ""}>${escape(label)}</option>`;
+  return `<div class="market-advanced-filters" aria-label="Rarity, price and sort">
+    <label>Rarity<select data-market-filter="rarity">
+      ${option("rarity","","All rarities")}${option("rarity","rare","Rare or better")}
+      ${option("rarity","stellar","Stellar or better")}${option("rarity","miracle","Miracle only")}
+    </select></label>
+    <label>Price<select data-market-filter="price">
+      ${option("price","","Any price")}${option("price","budget","1,000 or less")}
+      ${option("price","mid","1,001-5,000")}${option("price","premium","Over 5,000")}
+    </select></label>
+    <label>Sort<select data-market-filter="sort">
+      ${option("sort","stock","Most stocked")}${option("sort","priceAsc","Lowest price")}
+      ${option("sort","priceDesc","Highest price")}${option("sort","rarity","Rarest first")}
+    </select></label>
+    ${key === "shops" ? `<label class="market-code-filter"><input type="checkbox" data-market-filter="codes" ${filters.codes ? "checked" : ""}> Codes ready</label>` : ""}
+  </div>`;
+}
+
 function marketRefreshNote(key) {
   if (key === "market") return "Live Greenmarket prices · 60-second cache";
   if (key === "trading") return "Live offers and requests · 60-second cache";
@@ -325,6 +350,7 @@ function marketBoardView(key) {
         <button data-market-mode="offers" aria-pressed="${mode === "offers"}">Offers</button>
         <button data-market-mode="requests" aria-pressed="${mode === "requests"}">Requests</button></div>` : ""}
         <div id="market-categories" class="market-categories"></div>
+        ${marketAdvancedFilters(key)}
         ${key === "shops" ? `<div class="glenn-browse-tools">
           <button class="button gold glenn-randomizer" type="button" data-glenn-randomize disabled>
             <span class="glenn-randomizer-art" aria-hidden="true">${pngMarkup("planetoid.hexia")}</span>
@@ -430,10 +456,12 @@ function marketOpenLink(key, item, entry) {
 
 function marketRow(key, item, price, count) {
   const entry = marketCatalogEntry(item);
+  const tier = itemRarity(entry, Number(item));
   const unit = key === "shops" ? "shop" : "rack";
   const codes = marketInventory(key,boardFilters[key].server)?.codes?.[item];
   return `<li>${marketOpenLink(key,item,entry)}<span class="market-row-facts">
-    ${priceMarkup(fmt(price))}<small>${fmt(count)} ${unit}${count === 1 ? "" : "s"}${codes?.length ? " · Codes available" : ""}</small></span></li>`;
+    ${priceMarkup(fmt(price))}<small>${fmt(count)} ${unit}${count === 1 ? "" : "s"}${codes?.length ? " · Codes available" : ""}</small>${tier
+      ? `<small class="market-rarity" data-item-rarity="${tier.toLowerCase()}">${escape(tier)}</small>` : ""}</span></li>`;
 }
 
 function marketCodeButton(code, kind = "Star Code") {
@@ -449,16 +477,39 @@ function marketInventory(key, server) {
   return marketData?.trade[server];
 }
 
-function marketStockRows(key, server, query = "", department = "", kind = "") {
+function marketStockRows(key, server, query = "", department = "", kind = "", options = null) {
   const region = marketInventory(key,server);
   const items = Object.entries(region?.items || {});
+  const rarity = options?.rarity || "";
+  const price = options?.price || "";
+  const sort = options?.sort || "stock";
+  const codesOnly = options?.codes === true;
+  const rarityRank = (tier) => {
+    const needle = String(tier || "").toLowerCase();
+    const index = rarityTiers.findIndex((value) => value.toLowerCase() === needle);
+    return index < 0 ? 0 : index + 1;
+  };
+  const inPriceBand = (value) => price === "budget" ? value <= 1000
+    : price === "mid" ? value > 1000 && value <= 5000
+    : price === "premium" ? value > 5000 : true;
   return items.filter(([id]) => {
     const category = marketCategory(id);
     if ((department && department !== category.department) || (kind && kind !== category.kind)) return false;
     const entry = marketCatalogEntry(id);
+    if (rarity && rarityRank(itemRarity(entry, Number(id))) < rarityRank(rarity)) return false;
+    if (!inPriceBand(Number(region?.items?.[id]?.[0]))) return false;
+    if (codesOnly && !(region?.codes?.[id]?.length)) return false;
     return matchesWords(`${marketItemName(id,entry)} ${marketData.itemNames[id] || ""} ${allNames.get(entry?.id) || ""} ${id}`,query);
   })
-    .sort((a,b) => b[1][1] - a[1][1]);
+    .sort((a,b) => {
+      if (sort === "priceAsc") return a[1][0] - b[1][0] || b[1][1] - a[1][1];
+      if (sort === "priceDesc") return b[1][0] - a[1][0] || b[1][1] - a[1][1];
+      if (sort === "rarity") {
+        const rank = rarityRank(itemRarity(marketCatalogEntry(b[0]), Number(b[0]))) - rarityRank(itemRarity(marketCatalogEntry(a[0]), Number(a[0])));
+        return rank || b[1][1] - a[1][1];
+      }
+      return b[1][1] - a[1][1];
+    });
 }
 
 function marketCropRows(id, server) {
@@ -559,8 +610,9 @@ function tradingRequestRow({want,give,uid}) {
 }
 
 function glennRows() {
-  const {server,query,department,kind} = boardFilters.shops;
-  const rows = marketStockRows("shops",server,query,department,kind);
+  const filters = boardFilters.shops;
+  const {server,query,department,kind} = filters;
+  const rows = marketStockRows("shops",server,query,department,kind,filters);
   if (!glennBrowse.order) return rows;
   const rank = (id) => glennBrowse.order.get(id) ?? Number.MAX_SAFE_INTEGER;
   return rows.sort(([a],[b]) => rank(a) - rank(b));
@@ -621,7 +673,7 @@ function paintMarketResults() {
   const results = $("#market-native-results");
   if (!results) return;
   const key = state.view, id = state.marketItem;
-  const {server,query,mode,limit,department,kind} = boardFilters[key];
+  const {server,query,mode,limit,department,kind,rarity,price,sort,codes} = boardFilters[key];
   if (shopCodeApi && key === "market") readLiveBoard("market", server);
   if (shopCodeApi && key === "trading" && !id) readLiveBoard("trading", server);
   if (shopCodeApi && id && (key === "shops" || key === "trading")) {
@@ -644,7 +696,7 @@ function paintMarketResults() {
   else if (key === "shops") html = glennListing();
   else {
     const requests = key === "trading" && mode === "requests";
-    const rows = requests ? tradingRequestRows(server,query,kind) : marketStockRows(key,server,query,department,kind);
+    const rows = requests ? tradingRequestRows(server,query,kind) : marketStockRows(key,server,query,department,kind,{rarity,price,sort,codes});
     const noun = requests ? "request" : "item";
     html = `<p class="result-meta" role="status">${fmt(rows.length)} ${noun}${rows.length === 1 ? "" : "s"}</p>
       ${rows.length ? `<ul class="native-market-list">${rows.slice(0,limit).map((row) => requests
@@ -718,9 +770,11 @@ function handleNativeMarketClick(button) {
     filters.department = button.dataset.marketDepartment;
     filters.kind = "";
     filters.limit = marketPageSize;
+    glennBrowse.order = null;
   } else if ("marketKind" in button.dataset) {
     filters.kind = button.dataset.marketKind;
     filters.limit = marketPageSize;
+    glennBrowse.order = null;
   } else if (button.hasAttribute("data-market-more")) {
     const firstNewRow = filters.limit;
     filters.limit += marketPageSize;
@@ -746,9 +800,22 @@ function handleNativeMarketInput(input) {
   const filters = boardFilters[state.view];
   filters.query = input.value;
   if (state.view === "shops") glennBrowse.page = 1;
+  glennBrowse.order = null;
   filters.limit = marketPageSize;
   clearTimeout(marketSearchTimer);
   marketSearchTimer = setTimeout(paintMarketResults,140);
+}
+
+function handleNativeMarketChange(input) {
+  const field = input.dataset.marketFilter;
+  const filters = boardFilters[state.view];
+  if (!field || !filters) return;
+  if (field === "codes") filters.codes = input.checked;
+  else filters[field] = input.value;
+  filters.limit = marketPageSize;
+  glennBrowse.page = 1;
+  glennBrowse.order = null;
+  paintMarketResults();
 }
 
 function homeMarketCarousel() {
