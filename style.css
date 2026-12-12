@@ -872,3 +872,69 @@ button.market-request-item:hover{background:#f8ecd5}
 .planner-empty strong{display:block;margin-bottom:4px}
 .planner-empty p{margin:0;color:var(--muted);font-size:.88rem}
 @media (max-width:820px){.planner-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.planner-results{grid-template-columns:1fr}}
+
+/* Season of Snowfall compact page */
+.season-hero h1{font-size:clamp(2.2rem,4.6vw,3.7rem)}
+.season-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 22px}
+.season-quick>div{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:11px 13px;border:1px solid var(--line);border-radius:13px;background:#fff;box-shadow:var(--shadow)}
+.season-quick b{grid-row:1/span 2;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#f0dfc5;color:#714a27;font-size:.78rem}
+.season-quick strong{font-size:.88rem;color:#5d4028;line-height:1.1}
+.season-quick span{font-size:.74rem;color:var(--muted);line-height:1.2}
+.season-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.season-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;border:1px solid #dcc7aa;border-radius:999px;background:#fffdf8;color:#714d2e;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer}
+.season-chip b{padding:1px 6px;border-radius:999px;background:#f0dfc5;color:#6d4b2d;font-size:.68rem}
+.season-chip:hover{background:#f7e8d2}
+.season-chip.active{background:#7f4f2a;border-color:#7f4f2a;color:#fff}
+.season-chip.active b{background:#ffffff2e;color:#fff}
+.season-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:9px}
+.season-card{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;padding:0;border:1px solid var(--line);border-radius:13px;background:#fff;box-shadow:var(--shadow);overflow:hidden;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+.season-card:hover{transform:translateY(-2px);box-shadow:0 12px 24px #6a553226}
+.season-card[hidden]{display:none}
+.season-card-art{position:relative;display:grid;place-items:center;aspect-ratio:1;overflow:hidden}
+.season-card-art img{position:absolute;inset:9%;width:82%;height:82%;object-fit:contain;filter:drop-shadow(0 5px 5px #4d5f6633)}
+.season-card-copy{display:grid;gap:1px;padding:7px 9px 9px;border-top:1px solid #f0e4d4;background:#fff}
+.season-card-copy strong{font-size:.8rem;line-height:1.15;color:#4e4032;overflow-wrap:anywhere}
+.season-card-copy small{font-size:.68rem;color:#987656;line-height:1.2;overflow-wrap:anywhere}
+.bp-grid{display:grid;gap:11px}
+.bp-card{border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+.bp-head{display:flex;align-items:center;gap:10px;padding:9px 12px;background:linear-gradient(135deg,#fdf8ee,#f4ece0);border-bottom:1px solid #efe2cf}
+.bp-portrait{position:relative;display:grid;place-items:center;width:54px;height:54px;flex:none;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#fffdf7,#e2edf1 72%,#cddde3);overflow:hidden}
+.bp-portrait img{position:absolute;inset:3%;width:94%;height:94%;object-fit:contain}
+.bp-head h3{margin:0;font-size:1.05rem;line-height:1.1}
+.bp-head small{color:#8a6a4c;font-size:.72rem;font-weight:700}
+.bp-rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:10px 12px 12px}
+.bp-step{display:grid;grid-template-rows:auto auto 1fr;gap:4px;padding:7px 6px;border:1px solid #e6d6bf;border-radius:11px;background:#fffdf8;text-align:center}
+.bp-step.pass{border-color:#c89c6d;background:linear-gradient(160deg,#fff6e2,#f7e6c9)}
+.bp-lv{display:inline-block;justify-self:center;padding:2px 8px;border-radius:999px;background:#f0dfc5;color:#714a27;font-size:.65rem;letter-spacing:.03em}
+.bp-cost{font-size:.64rem;font-weight:800;color:#8a6a4c}
+.bp-cost i{font-style:normal;font-weight:600;color:#a58a6b}
+.bp-reward{display:grid;justify-items:center;gap:2px;min-width:0}
+.bp-reward-art{display:grid;place-items:center;width:40px;height:40px}
+.bp-reward-art img{max-width:100%;max-height:100%;object-fit:contain}
+.bp-reward-art i{font-style:normal;font-size:1.1rem;color:#b98a4f}
+.bp-reward-name{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:.64rem;line-height:1.15;color:#4e4032}
+.bp-reward-qty{font-size:.62rem;color:#8a6a4c;font-weight:800}
+.bp-pass-tag{margin-top:2px;padding:2px 5px;border-radius:6px;background:#7f4f2a;color:#fff;font-size:.56rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.bp-foot{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;padding:7px 12px;border-top:1px solid #efe2cf;background:#fffcf5;font-size:.68rem;color:#8a6a4c}
+.bp-foot b{margin-left:auto;color:#6b4a2e}
+.season-islet-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.season-islet{display:grid;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--shadow);text-align:left;font:inherit;color:inherit;cursor:pointer}
+.season-islet-art{position:relative;display:block;aspect-ratio:16/10;background:#e9f0f2;overflow:hidden}
+.season-islet-art img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s ease}
+.season-islet:hover img{transform:scale(1.04)}
+.season-islet-copy{display:grid;gap:1px;padding:7px 10px 9px}
+.season-islet-copy strong{font-size:.82rem;color:#4e4032;line-height:1.15}
+.season-islet-copy small{font-size:.68rem;color:#987656}
+.season-collectible-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px}
+.season-collectible{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px;padding:7px;border:1px solid var(--line);border-radius:11px;background:#fff;box-shadow:var(--shadow);text-align:left;font:inherit;color:inherit;cursor:pointer}
+.season-collectible-art{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:9px;background:#fbf4e8;overflow:hidden}
+.season-collectible-art img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain}
+.season-collectible-copy{display:grid;gap:1px;min-width:0}
+.season-collectible-copy strong{font-size:.76rem;line-height:1.15;color:#4e4032;overflow-wrap:anywhere}
+.season-collectible-copy small{font-size:.66rem;color:#987656}
+.season-details{margin:24px 0;border:1px solid var(--line);border-radius:13px;background:#fffdf8;padding:0 14px}
+.season-details summary{padding:11px 0;font-weight:800;color:#714d2e;cursor:pointer}
+.season-details-body{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;padding:0 0 14px}
+@media(max-width:1050px){.bp-rail{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){.season-quick{grid-template-columns:repeat(2,minmax(0,1fr))}.season-islet-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.season-details-body{grid-template-columns:1fr}}
+@media(max-width:560px){.season-quick{grid-template-columns:1fr}.season-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bp-rail{grid-template-columns:repeat(3,minmax(0,1fr))}}

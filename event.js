@@ -4,32 +4,17 @@
   const event = {
     title: "Season of Snowfall",
     subtitle: "A Leisurely Winter Day",
-    zone: "Season of Snowfall - Hexia Zone H84",
     start: Date.parse("2026-12-11T06:00:00+08:00"),
     end: Date.parse("2027-02-22T05:59:00+08:00"),
     neighbors: [
-      {
-        id: "neighbor.1019",
-        islet: "Home of Yesteryear Islet",
-        role: "Locandiere delle sorgenti termali",
-        note: "Il suo percorso ruota attorno alla locanda termale, alle gru e alle decorazioni invernali."
-      },
-      {
-        id: "neighbor.12",
-        islet: "Cloudslumber Islet",
-        role: "Disegnatrice di peluche",
-        note: "Il suo percorso mescola peluche, tessuti morbidi e arredi floreali."
-      },
-      {
-        id: "neighbor.1008",
-        islet: "Mineral Maze Islet",
-        role: "Gioielliera",
-        note: "Il suo percorso premia chi esplora miniere, cristalli e materiali luminosi."
-      }
+      { key: "heyu", id: "neighbor.1019", islet: "Home of Yesteryear Islet", fallbackRole: "Hot Spring Innkeeper" },
+      { key: "medowlyn", id: "neighbor.12", islet: "Cloudslumber Islet", fallbackRole: "Plushie Designer" },
+      { key: "rebella", id: "neighbor.1008", islet: "Mineral Maze Islet", fallbackRole: "Gemsmith" }
     ]
   };
 
   const costs = [6, 6, 6, 10, 10, 10, 10, 10, 10, 11, 12, 13];
+  const totalFree = costs.slice(0, 11).reduce((sum, value) => sum + value, 0);
   const rewards = {
     heyu: [
       "Lucasprout x10", "Moonlit Crane Scroll Stand", "Dough x1,000", "Lucasprout x10",
@@ -48,260 +33,313 @@
     ]
   };
 
-  const timeline = [
-    ["11 dic 2026", "Parte la Season of Snowfall, si apre Hexia Zone H84 e parte il Travel Pass."],
-    ["16 dic 2026", "Apre il primo volume della storia stagionale e inizia Jingle! It's Starry Surprise Day! fino al 28 dicembre."],
-    ["31 dic 2026 - 4 gen 2027", "New Year Fireworks."],
-    ["18 gen - 22 feb 2027", "Cozy Winter Check-ins, il calendario di login invernale."],
-    ["25 gen - 22 feb 2027", "Spring Revel: Woolsome Reunion."],
-    ["14 - 17 feb 2027", "Gravity Day: A Starlit Encounter."],
-    ["21 feb 2027, 22:59 CET", "Chiusura della stagione: 22 febbraio 2027 alle 05:59 UTC+8."]
-  ];
+  const rewardArt = {
+    "Lucasprout x10": "currency.200010",
+    "Sea Whistle x1": "currency.200029",
+    "Dough x1,000": "currency.200002",
+    "Moonlit Crane Scroll Stand": "furniture.2231",
+    "Florium Waltz Pillar": "furniture.2226",
+    "Azure Fluorite Steps": "furniture.2221",
+    "Cloudborne Crane Towel Turban": "clothing.61383",
+    "Winter Banquet Shoes": "clothing.61382",
+    "Lumenite Miner's Hat": "clothing.61387"
+  };
+  const rewardGlyph = {
+    "Crane Stance": "&#10022;",
+    "Soaring Cranes": "&#10022;",
+    "Brush Hair": "&#10022;",
+    "Drowsy Cloudlet": "&#10022;",
+    "Rawr Rawr": "&#10022;",
+    "Iridescent Cliffs": "&#10022;"
+  };
+
+  const seasonal = {
+    fish: [
+      "critter.41082", "critter.41097", "critter.41098", "critter.41099", "critter.41100",
+      "critter.41101", "critter.41102", "critter.41103", "critter.41104", "critter.41105",
+      "critter.41106", "critter.41107", "critter.41318", "critter.41319", "critter.41320",
+      "critter.41321", "critter.41322", "critter.41323", "critter.41324", "critter.41325",
+      "critter.41326", "critter.41327", "critter.41328", "critter.41329"
+    ],
+    shore: [
+      "critter.43069", "critter.43072", "critter.43112", "critter.43113", "critter.43114",
+      "critter.43115", "critter.43116", "critter.43117", "critter.43118", "critter.43119",
+      "critter.43120", "critter.43121"
+    ],
+    bugs: [
+      "critter.44124", "critter.44134", "critter.44155", "critter.44156", "critter.44157",
+      "critter.44158", "critter.44159", "critter.44160", "critter.44161", "critter.44162",
+      "critter.44163", "critter.44164"
+    ],
+    plants: [
+      "crop.120208", "crop.120209", "crop.120210", "forage.50366", "forage.51016",
+      "forage.52064", "forage.52067", "forage.52070"
+    ]
+  };
 
   const islets = [
-    "Snowmine Islet", "Snowberry Islet", "Snowspring Islet", "Islet of Paths",
-    "Countryside Islet", "Little Pond Islet", "Pinespring Islet", "Beach Islet",
-    "Snowtide Islet", "Snowy Boardwalk Islet", "Snowfield Islet", "Lobster Islet"
+    ["Snowmine Islet", "islet.snowmine-islet", "Ore"],
+    ["Snowberry Islet", "islet.snowberry-islet", "Crop"],
+    ["Snowspring Islet", "islet.snowspring-islet", "Local Specialty"],
+    ["Islet of Paths", "islet.islet-of-paths", "Saltwater Fish"],
+    ["Countryside Islet", "islet.countryside-islet", "Insect"],
+    ["Little Pond Islet", "islet.little-pond-islet", "Freshwater Fish"],
+    ["Pinespring Islet", "islet.pinespring-islet", "Local Specialty"],
+    ["Beach Islet", "islet.beach-islet", "Shore-Dweller"],
+    ["Snowtide Islet", "islet.snowtide-islet", "Fish"],
+    ["Snowy Boardwalk Islet", "islet.snowy-boardwalk-islet", "Gameplay"],
+    ["Snowfield Islet", "islet.snowfield-islet", "Insect"],
+    ["Lobster Islet", "islet.lobster-islet", "Shore-Dweller"]
   ];
 
-  const startLabel = "11 dic 2026 · 06:00 UTC+8";
-  const startItaly = `10 dic 2026, ${new Intl.DateTimeFormat("it-IT", { timeStyle: "short", timeZone: "Europe/Rome" }).format(event.start)} in Italia`;
-  const endLabel = "22 feb 2027 · 05:59 UTC+8";
-  const endItaly = `21 feb 2027, ${new Intl.DateTimeFormat("it-IT", { timeStyle: "short", timeZone: "Europe/Rome" }).format(event.end)} in Italia`;
-  const totalFree = costs.slice(0, 11).reduce((sum, value) => sum + value, 0);
-  const freeRewardsEach = rewards.heyu.length;
+  const furnitureSets = [
+    "furniture-set.icy-fluorite", "furniture-set.winter-plum",
+    "furniture-set.fluffy-snowdrift", "furniture-set.medowlyn-s-handmade-plushie-shop"
+  ];
+  const wardrobe = [
+    "clothing.61380", "clothing.61381", "clothing.61382", "clothing.61383",
+    "clothing.61385", "clothing.61387", "clothing.61388", "clothing.61389"
+  ];
+  const keepsakes = ["furniture.2411", "clothing.61389"];
+
+  const timeline = [
+    ["11 dic 2026", "Inizia la stagione e apre Hexia Zone H84."],
+    ["16 dic 2026", "Primo volume della storia stagionale."],
+    ["31 dic - 4 gen", "New Year Fireworks."],
+    ["18 gen - 22 feb", "Cozy Winter Check-ins."],
+    ["25 gen - 22 feb", "Spring Revel: Woolsome Reunion."],
+    ["14 - 17 feb", "Gravity Day: A Starlit Encounter."],
+    ["21 feb 2027", "Ultimo giorno per spendere gli Archiboo."]
+  ];
 
   const esc = (value) => escape(value);
   const fact = (entry, label) => entry?.extra?.find((item) => item.label === label)?.value || "";
-  const giftName = (id) => {
-    const entry = byId.get(id);
-    return entry ? nameOf(entry) : id;
-  };
+  const gametaArt = (path, width = 640, quality = 78) => path ? `https://gameta.gg/petit-planet/_ipx/w_${width}&q_${quality}${path}` : "";
 
   function statusCopy(now) {
-    if (now < event.start) return { label: "In arrivo", detail: `Apre l'11 dicembre alle 06:00 UTC+8 (${startItaly})` };
-    if (now > event.end) return { label: "Concluso", detail: `Chiuso il 22 febbraio alle 05:59 UTC+8 (${endItaly})` };
+    if (now < event.start) return { label: "In arrivo", detail: "Apre l'11 dicembre" };
+    if (now > event.end) return { label: "Concluso", detail: "Chiuso il 22 febbraio 2027" };
     const days = Math.max(0, Math.ceil((event.end - now) / 86400000));
     return { label: "In corso", detail: `${days} giorni rimasti` };
   }
 
   function hero() {
-    const now = Date.now();
-    const status = statusCopy(now);
-    const art = window.FIELD_ISLET_ART?.["Snowspring Islet"] || "";
-    return `<section class="event-hero" id="event-start">
+    const status = statusCopy(Date.now());
+    const art = gametaArt(window.FIELD_ISLET_ART?.["Snowspring Islet"], 960, 80);
+    return `<section class="event-hero season-hero" id="event-start">
       <div class="event-hero-copy">
-        <p class="eyebrow">WONDER SEASON · PETIT PLANET</p>
+        <p class="eyebrow">WONDER SEASON &middot; PETIT PLANET</p>
         <div class="event-status"><span class="event-status-dot"></span>${esc(status.label)}<small>${esc(status.detail)}</small></div>
         <h1>${esc(event.title)}<em>${esc(event.subtitle)}</em></h1>
-        <p class="event-lede">La prima Wonder Season di Petit Planet porta una zona stagionale, tre nuovi vicini e un percorso gratuito di ricompense. Questa pagina raccoglie date, costo reale in Snowspring Archiboo, regali, isole e piano giornaliero senza passare dal Travel Pass.</p>
+        <p class="event-lede">Zona H84, tre nuovi vicini e 33 ricompense gratuite. Il Travel Pass non serve per invitarli.</p>
         <div class="event-period">
-          <span><small>INIZIO</small><strong>${esc(startLabel)}</strong><em>${esc(startItaly)}</em></span>
-          <span><small>FINE</small><strong>${esc(endLabel)}</strong><em>${esc(endItaly)}</em></span>
+          <span><small>INIZIO</small><strong>11 dic 2026</strong><em>06:00 UTC+8</em></span>
+          <span><small>FINE</small><strong>22 feb 2027</strong><em>05:59 UTC+8</em></span>
         </div>
         <div class="event-actions">
-          <button class="button gold" type="button" data-event-jump="event-neighbors">Conosci i tre vicini</button>
-          <button class="button outline" type="button" data-event-jump="event-keepsakes">Vedi le ricompense</button>
+          <button class="button gold" type="button" data-event-jump="event-pass">Battle pass</button>
+          <button class="button outline" type="button" data-event-jump="event-collection">Collezione</button>
         </div>
       </div>
       <div class="event-hero-art" aria-hidden="true">
-        ${art ? `<img src="${esc(art)}" alt="" decoding="async" referrerpolicy="no-referrer">` : pngMarkup("currency.200008")}
-        <span class="event-hero-stamp"><b>100%</b><small>percorso gratuito</small></span>
+        ${art ? `<img src="${esc(art)}" alt="" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">` : pngMarkup("currency.200008")}
+        <span class="event-hero-stamp"><b>33</b><small>reward gratis</small></span>
       </div>
     </section>
-    <div class="event-facts" aria-label="Numeri chiave dell'evento">
+    <div class="event-facts" aria-label="Numeri chiave">
       <div><strong>3</strong><span>vicini stagionali</span></div>
-      <div><strong>12</strong><span>isole nella zona H84</span></div>
-      <div><strong>48</strong><span>voci Omnidex stagionali</span></div>
-      <div><strong>${fmt(totalFree)}</strong><span>Archiboo per le 33 ricompense gratuite</span></div>
+      <div><strong>48</strong><span>voci Omnidex</span></div>
+      <div><strong>12</strong><span>isole H84</span></div>
+      <div><strong>${fmt(totalFree)}</strong><span>Archiboo per track</span></div>
     </div>`;
   }
 
-  function neighborCard(item) {
-    const entry = byId.get(item.id);
-    if (!entry) return "";
-    const role = fact(entry, "Role") || item.role;
-    const gifts = (entry.lovedGifts || []).map((gift) => {
-      const giftEntry = byId.get(gift.id);
-      return `<li><span class="event-gift-art">${giftEntry ? imageFor(giftEntry) : ""}</span><span>${esc(giftName(gift.id))}</span></li>`;
+  function quickStart() {
+    return `<section class="season-quick" aria-label="Quick start">
+      <div><b>01</b><strong>Daily Footprints</strong><span>Archiboo ogni giorno</span></div>
+      <div><b>02</b><strong>2 incontri</strong><span>Con lo stesso vicino</span></div>
+      <div><b>03</b><strong>Bond Lv. 2</strong><span>Poi puoi invitarlo</span></div>
+      <div><b>04</b><strong>Entro il 21 feb</strong><span>Spendi gli Archiboo</span></div>
+    </section>`;
+  }
+
+  function rewardChip(label) {
+    const matched = label.match(/^(.*?)\s+x([\d,]+)$/);
+    const name = matched ? matched[1] : label;
+    const qty = matched ? matched[2] : "";
+    const id = rewardArt[label];
+    const art = id ? pngMarkup(id) : "";
+    const glyph = rewardGlyph[label];
+    return `<span class="bp-reward" title="${esc(label)}">
+      <span class="bp-reward-art">${art || (glyph ? `<i>${glyph}</i>` : "&#10022;")}</span>
+      <span class="bp-reward-name">${esc(name)}</span>
+      ${qty ? `<span class="bp-reward-qty">x${esc(qty)}</span>` : ""}
+    </span>`;
+  }
+
+  function passTrack(neighbor) {
+    const entry = byId.get(neighbor.id);
+    const role = fact(entry, "Role") || neighbor.fallbackRole;
+    const steps = Array.from({ length: 12 }, (_, index) => {
+      const level = index + 1;
+      if (level === 12) {
+        return `<div class="bp-step pass" title="Solo Travel Pass">
+          <b class="bp-lv">Lv. 12</b>
+          <span class="bp-cost">${costs[index]} <i>Archiboo</i></span>
+          <span class="bp-reward"><span class="bp-reward-art">${pngMarkup("currency.200009")}</span><span class="bp-reward-name">Mirabell</span><span class="bp-reward-qty">x1</span></span>
+          <span class="bp-pass-tag">Travel Pass</span>
+        </div>`;
+      }
+      return `<div class="bp-step" title="Lv. ${level}: ${esc(rewards[neighbor.key][index])}">
+        <b class="bp-lv">Lv. ${level}</b>
+        <span class="bp-cost">${costs[index]} <i>Archiboo</i></span>
+        ${rewardChip(rewards[neighbor.key][index])}
+      </div>`;
     }).join("");
-    const birthday = entry.birthday ? `${entry.birthday.day} ${monthName(entry.birthday.month)}` : "Non registrato";
-    return `<article class="event-neighbor-card">
-      <div class="event-neighbor-art" aria-hidden="true">${imageFor(entry, true)}</div>
-      <div class="event-neighbor-copy">
-        <p class="eyebrow">VICINO STAGIONALE</p>
-        <h3>${esc(nameOf(entry))}</h3>
-        <p class="event-role">${esc(role)}</p>
-        <p>${esc(item.note)}</p>
-        <dl class="event-mini-facts">
-          <div><dt>Isola</dt><dd>${esc(item.islet)}</dd></div>
-          <div><dt>Compleanno</dt><dd>${esc(birthday)}</dd></div>
-          <div><dt>Regalo segreto</dt><dd>${esc(fact(entry, "Secret Recipe") || "Non registrato")}</dd></div>
-        </dl>
-        <details class="event-details">
-          <summary>Regali preferiti e abilita</summary>
-          <ul class="event-gifts">${gifts || "<li>Nessun regalo registrato</li>"}</ul>
-          <p><strong>Abilita di viaggio:</strong> ${esc(fact(entry, "Voyage skills") || "Non registrate")}</p>
-        </details>
-        <button class="button outline" type="button" data-open="${esc(entry.id)}">Apri scheda completa</button>
-      </div>
+    return `<article class="bp-card">
+      <header class="bp-head">
+        <span class="bp-portrait">${entry ? imageFor(entry) : ""}</span>
+        <div><p class="eyebrow">TRACK GRATUITO</p><h3>${entry ? esc(nameOf(entry)) : esc(neighbor.id)}</h3><small>${esc(role)}</small></div>
+      </header>
+      <div class="bp-rail" role="list">${steps}</div>
+      <footer class="bp-foot"><span>11 tappe gratis</span><b>${fmt(totalFree)} Archiboo</b><span>Lv. 12 solo pass</span></footer>
     </article>`;
   }
 
-  function neighborsSection() {
-    return `<section class="event-section" id="event-neighbors">
-      <div class="section-head"><div><p class="eyebrow">CHI ARRIVA</p><h2>Heyu, Medowlyn e Rebella</h2>
-        <p>Si incontrano nella zona stagionale, non nel villaggio. Per invitarli servono due incontri e Bond Lv. 2 prima della fine della stagione.</p></div></div>
-      <div class="event-neighbor-grid">${event.neighbors.map(neighborCard).join("")}</div>
+  function passSection() {
+    return `<section class="event-section" id="event-pass">
+      <div class="section-head"><div><p class="eyebrow">REWARD TRACKS</p><h2>Heyu, Medowlyn e Rebella</h2>
+        <p>33 ricompense gratis, ${fmt(totalFree)} Archiboo per vicino. Il Lv. 12 e solo Travel Pass.</p></div></div>
+      <div class="bp-grid">${event.neighbors.map(passTrack).join("")}</div>
     </section>`;
   }
 
-  function keepsakeSection() {
-    const rows = Array.from({ length: 12 }, (_, index) => {
-      const level = index + 1;
-      const cells = ["heyu", "medowlyn", "rebella"].map((key) =>
-        `<td>${level === 12 ? '<span class="event-muted">Solo Travel Pass: Mirabell x1</span>' : esc(rewards[key][index])}</td>`).join("");
-      return `<tr><th scope="row">Lv. ${level}</th><td>${costs[index]}</td>${cells}</tr>`;
-    }).join("");
-    return `<section class="event-section" id="event-keepsakes">
-      <div class="section-head"><div><p class="eyebrow">PERCORSO GRATUITO</p><h2>Le 33 ricompense che puoi prendere senza pagare</h2>
-        <p>Ogni vicino ha 11 tappe gratuite. La dodicesima e solo del Travel Pass. Il totale per completare tutte e tre le colonne gratuite e ${fmt(totalFree)} Snowspring Archiboo.</p></div></div>
-      <div class="event-callout"><span class="event-callout-icon">${pngMarkup("currency.200008")}</span><div><strong>Non serve comprare il pass per invitare i vicini.</strong><p>Il pass aggiunge la colonna extra e un Mirabell, ma Heyu, Medowlyn e Rebella si invitano con due incontri e Bond Lv. 2. Le 33 ricompense gratuite si prendono con i soli Snowspring Archiboo delle Daily Footprints.</p></div></div>
-      <div class="event-table-wrap"><table class="event-keepsake-table">
-        <thead><tr><th>Lv.</th><th>Costo</th><th>Heyu</th><th>Medowlyn</th><th>Rebella</th></tr></thead>
-        <tbody>${rows}</tbody>
-        <tfoot><tr><th>Totale</th><td>${fmt(totalFree)}</td><td colspan="3">${freeRewardsEach} ricompense a vicino, 33 in totale. Il livello 12 e escluso dal percorso gratuito.</td></tr></tfoot>
-      </table></div>
-      <p class="event-note">Costi verificati: Lv. 1-3 = 6 Archiboo, Lv. 4-9 = 10, Lv. 10 = 11, Lv. 11 = 12. Il Lv. 12 costa 13 ed e riservato al pass.</p>
-    </section>`;
+  function itemMeta(entry, group) {
+    if (group === "plants") return fact(entry, "Type") || fact(entry, "Grade") || (entry.kind === "crop" ? "Crop" : "Material");
+    const label = group === "fish" ? "Fish" : group === "shore" ? "Shore" : "Bug";
+    const islet = (fact(entry, "Islets") || "").split(",")[0].trim();
+    return islet ? `${label} - ${islet}` : label;
   }
 
-  function howToSection() {
-    return `<section class="event-section" id="event-how">
-      <div class="section-head"><div><p class="eyebrow">PRIMI PASSI</p><h2>Come sbloccare tutto, gratis</h2>
-        <p>La stagione non appare se non hai finito la prima traversata. Questo e l'ordine che evita di perdere giorni.</p></div></div>
-      <div class="event-two-col">
-        <ol class="event-steps">
-          <li><strong>Completa First Starsea Voyage.</strong><span>Sblocca il pannello della stagione e il Travel Pass. Senza questa quest la zona H84 non si apre.</span></li>
-          <li><strong>Parti per Hexia Zone H84.</strong><span>Usa gli Star Anchor e visita le isole stagionali. Gli incontri sono casuali: piu isole giri, piu possibilita hai.</span></li>
-          <li><strong>Incontra lo stesso vicino due volte.</strong><span>Il primo incontro non basta. Serve un secondo incontro per far avanzare l'amicizia.</span></li>
-          <li><strong>Porta il Bond a Lv. 2.</strong><span>Parla e regala oggetti graditi. Quando il legame e almeno 2, puoi invitarlo a vivere sul tuo pianeta.</span></li>
-          <li><strong>Fai le Daily Footprints ogni giorno.</strong><span>Sono la fonte principale di Snowspring Archiboo. Consegnali ai tre vicini prima della fine della stagione.</span></li>
-        </ol>
-        <aside class="event-side-card">
-          <p class="eyebrow">ATTENZIONE</p>
-          <h3>Non aspettare l'ultimo giorno</h3>
-          <p>I tre vicini sono limitati alla stagione. Se non completi due incontri e Bond Lv. 2 entro il 21 febbraio 2027, non potrai piu invitarli. Dopo l'invito restano sul pianeta anche a evento finito.</p>
-          <p class="event-small">Gli Snowspring Archiboo non spesi si trasformano in Footprints alla chiusura. Meglio convertirli in ricompense prima.</p>
-        </aside>
+  function seasonCard(id, group) {
+    const entry = byId.get(id);
+    if (!entry) return "";
+    return `<button type="button" class="season-card" data-open="${esc(entry.id)}" data-event-item="${group}">
+      <span class="season-card-art" ${rarityArt(entry)}>${imageFor(entry)}</span>
+      <span class="season-card-copy"><strong>${esc(nameOf(entry))}</strong><small>${esc(itemMeta(entry, group))}</small></span>
+    </button>`;
+  }
+
+  function collectionSection() {
+    const groups = [["all", "Tutti", 56], ["fish", "Pesci", seasonal.fish.length], ["shore", "Shore", seasonal.shore.length], ["bugs", "Insetti", seasonal.bugs.length], ["plants", "Piante", seasonal.plants.length]];
+    const cards = ["fish", "shore", "bugs", "plants"].map((group) => seasonal[group].map((id) => seasonCard(id, group)).join("")).join("");
+    return `<section class="event-section season-collection" id="event-collection">
+      <div class="section-head"><div><p class="eyebrow">COLLEZIONE H84</p><h2>Cosa c'e di nuovo</h2>
+        <p>Tocca una card per aprire la scheda completa.</p></div></div>
+      <div class="season-chips" role="group" aria-label="Filtra la collezione">
+        ${groups.map(([key, label, count], index) => `<button type="button" class="season-chip${index ? "" : " active"}" data-event-filter="${key}">${label} <b>${count}</b></button>`).join("")}
       </div>
+      <div class="season-grid">${cards}</div>
     </section>`;
   }
 
-  function zoneSection() {
-    return `<section class="event-section" id="event-zone">
-      <div class="section-head"><div><p class="eyebrow">DOVE ANDARE</p><h2>Hexia Zone H84</h2>
-        <p>Dodici isole stagionali, 14 Wandering Stars e 48 creature dedicate. La zona e separata da Hexia H83 e resta solo per la durata della stagione.</p></div></div>
-      <div class="event-two-col">
-        <div class="panel event-zone-panel">
-          <h3>Le 12 isole</h3>
-          <ul class="event-islet-list">${islets.map((name) => `<li><span>${pngMarkup("islet.snowspring-islet")}</span>${esc(name)}</li>`).join("")}</ul>
-          <button class="button gold" type="button" data-view="atlas">Apri lo Starsea Atlas</button>
-        </div>
-        <div class="panel event-zone-panel">
-          <h3>Omnidex stagionale</h3>
-          <p>Le catture della zona riempiono una collezione separata. Le soglie danno Omni-Voucher, poi il Tomo e il titolo finale.</p>
-          <ul class="event-reward-chips">
-            <li><b>5</b> Omni-Voucher x5</li>
-            <li><b>15</b> Omni-Voucher x10</li>
-            <li><b>25</b> Omni-Voucher x15</li>
-            <li><b>35</b> Omni-Voucher x20</li>
-            <li><b>48</b> Omni-Tome + titolo Snow-Defying Explorer</li>
-          </ul>
-        </div>
+  function isletPhoto(name) {
+    const art = window.FIELD_ISLET_ART?.[name];
+    if (!art) return null;
+    if (art.startsWith("wiki:")) {
+      const file = art.slice(5);
+      return { src: `https://cdn.petitplanet.wiki/thumb/${file}/640px-${file}` };
+    }
+    const base = "https://gameta.gg/petit-planet/_ipx";
+    return { src: `${base}/w_640&q_78${art}`, srcset: `${base}/w_640&q_78${art} 1x, ${base}/w_960&q_80${art} 2x` };
+  }
+
+  function isletSection() {
+    return `<section class="event-section" id="event-islets">
+      <div class="section-head"><div><p class="eyebrow">DOVE ANDARE</p><h2>Le 12 isole H84</h2>
+        <p>Tocca un'isola per aprirla nello Starsea Atlas.</p></div></div>
+      <div class="season-islet-grid">${islets.map(([name, entry, kind]) => {
+        const photo = isletPhoto(name);
+        return `<button type="button" class="season-islet" data-atlas-entry="${esc(entry)}">
+          <span class="season-islet-art">${photo ? `<img src="${esc(photo.src)}" ${photo.srcset ? `srcset="${esc(photo.srcset)}" sizes="(max-width:760px) 50vw, 25vw"` : ""} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ""}</span>
+          <span class="season-islet-copy"><strong>${esc(name)}</strong><small>${esc(kind)}</small></span>
+        </button>`;
+      }).join("")}</div>
+    </section>`;
+  }
+
+  function collectibleCard(id, note) {
+    const entry = byId.get(id);
+    if (!entry) return "";
+    return `<button type="button" class="season-collectible" data-open="${esc(entry.id)}">
+      <span class="season-collectible-art">${imageFor(entry)}</span>
+      <span class="season-collectible-copy"><strong>${esc(nameOf(entry))}</strong><small>${esc(note)}</small></span>
+    </button>`;
+  }
+
+  function extrasSection() {
+    return `<section class="event-section" id="event-sets">
+      <div class="section-head"><div><p class="eyebrow">ARREDI E LOOK</p><h2>Set, vestiti e keepsake</h2></div></div>
+      <div class="season-collectible-grid">
+        ${furnitureSets.map((id) => collectibleCard(id, `${byId.get(id)?.pieces?.length || 0} pezzi`)).join("")}
+        ${wardrobe.map((id) => collectibleCard(id, "Wardrobe")).join("")}
+        ${keepsakes.map((id) => collectibleCard(id, "Wonder Keepsake")).join("")}
       </div>
+      <p class="event-note">Snowspring Waters non ha ancora una voce catalogo: la aggiungiamo appena compare nei dati.</p>
     </section>`;
   }
 
-  function dailySection() {
-    return `<section class="event-section" id="event-daily">
-      <div class="section-head"><div><p class="eyebrow">ROUTINE</p><h2>Cosa fare ogni giorno</h2>
-        <p>La stagione dura 74 giorni. La parte gratuita si completa soprattutto con costanza: footprint, consegne, incontri e un occhio al meteo.</p></div></div>
-      <div class="event-checklist">
-        <div><b>01</b><strong>Daily Footprints</strong><span>Completa le attivita giornaliere e ritira gli Snowspring Archiboo.</span></div>
-        <div><b>02</b><strong>Consegna ai vicini</strong><span>Avanza nelle tappe di Heyu, Medowlyn e Rebella. Non tenere tutto da parte.</span></div>
-        <div><b>03</b><strong>Due incontri per vicino</strong><span>Se ti manca ancora un invito, continua a navigare H84 finche non li rivedi.</span></div>
-        <div><b>04</b><strong>Controlla il meteo</strong><span>Nei giorni di neve costruisci pupazzi e raccogli cristalli per i mobili invernali.</span></div>
-        <div><b>05</b><strong>Omnidex H84</strong><span>Pesca, insetti e shore-dweller contano per le 48 voci stagionali.</span></div>
-        <div><b>06</b><strong>Storia e eventi</strong><span>Il primo volume parte il 16 dicembre. I Wonder Keepsake richiedono progressi nella storia.</span></div>
+  function detailsSection() {
+    return `<details class="season-details">
+      <summary>Calendario e fonti</summary>
+      <div class="season-details-body">
+        <ol class="event-timeline">${timeline.map(([when, what]) => `<li><time>${esc(when)}</time><span>${esc(what)}</span></li>`).join("")}</ol>
+        <ul class="event-source-list">
+          <li><a href="https://dotgg.gg/petit-planet/season-of-snowfall-travel-pass-release-details/" target="_blank" rel="noopener noreferrer">HoYoverse release details</a></li>
+          <li><a href="https://game8.co/games/Petit-Planet/archives/641229" target="_blank" rel="noopener noreferrer">Game8 guide</a></li>
+          <li><a href="https://petitplanet.wiki/Season_of_Snowfall" target="_blank" rel="noopener noreferrer">Petit Planet Wiki</a></li>
+          <li><a href="https://gameta.gg/petit-planet/starsea-map/" target="_blank" rel="noopener noreferrer">Foto isole: Gameta</a></li>
+        </ul>
       </div>
-    </section>`;
-  }
-
-  function snowSection() {
-    return `<section class="event-section" id="event-snow">
-      <div class="section-head"><div><p class="eyebrow">INVERNO</p><h2>Neve, pupazzi e materiali</h2>
-        <p>La neve non e solo scenografia: sblocca creature, materiali e una linea di mobili. Le date sicure sono poche, quindi conviene pianificarle.</p></div></div>
-      <div class="event-three-col">
-        <article class="panel"><h3>Date sicure</h3><p><strong>22-25 dicembre</strong>, <strong>29 dicembre-1 gennaio</strong> e <strong>3-6 febbraio</strong>. Negli altri giorni la neve e casuale: il Weather Clock mostra la previsione.</p></article>
-        <article class="panel"><h3>Materiali</h3><p>Un pupazzo di neve da 1 <strong>Pure Snowflake</strong>. I cumuli si puliscono e danno <strong>Snow Crystal</strong>. Servono per la serie Fluffy Snowdrift.</p></article>
-        <article class="panel"><h3>Creature</h3><p>10 creature compaiono solo con la neve. Tieni pronti canna, retino e pinze per shore-dweller durante le giornate utili.</p></article>
-      </div>
-      <p class="event-note">Il meteo si sblocca con il passo Weather del Luca Arbor. Fai tre pupazzi piccoli invece di uno enorme: ogni pupazzo paga lo stesso materiale.</p>
-    </section>`;
-  }
-
-  function timelineSection() {
-    return `<section class="event-section" id="event-calendar">
-      <div class="section-head"><div><p class="eyebrow">CALENDARIO</p><h2>Le date da segnare</h2>
-        <p>La stagione e lunga, ma gli eventi interni si sovrappongono. Questa e la sequenza utile per non perdere storia, login e ricompense.</p></div></div>
-      <ol class="event-timeline">${timeline.map(([when, what]) => `<li><time>${esc(when)}</time><span>${esc(what)}</span></li>`).join("")}</ol>
-    </section>`;
-  }
-
-  function sourcesSection() {
-    return `<section class="event-section event-sources" id="event-sources">
-      <div class="section-head"><div><p class="eyebrow">FONTI</p><h2>Dati verificati</h2>
-        <p>Date e regole ufficiali vengono dal notice HoYoverse; costi, ricompense e dettagli sono incrociati con guide e wiki della community.</p></div></div>
-      <ul class="event-source-list">
-        <li><a href="https://dotgg.gg/petit-planet/season-of-snowfall-travel-pass-release-details/" target="_blank" rel="noopener noreferrer">HoYoverse / Travel Pass release details</a><span>Date, requisiti, inviti e conversione finale.</span></li>
-        <li><a href="https://game8.co/games/Petit-Planet/archives/641229" target="_blank" rel="noopener noreferrer">Game8 - Season of Snowfall Guide</a><span>Ricompense delle tappe e creature stagionali.</span></li>
-        <li><a href="https://petitplanet.wiki/Season_of_Snowfall" target="_blank" rel="noopener noreferrer">Petit Planet Wiki</a><span>Dettagli dei vicini e della zona H84.</span></li>
-        <li><a href="https://outputlag.com/guides/petit-planet-season-of-snowfall-winter-event/" target="_blank" rel="noopener noreferrer">OutputLag - Winter Event Guide</a><span>Calendario interno, neve e consigli pratici.</span></li>
-      </ul>
-    </section>`;
+    </details>`;
   }
 
   function eventView() {
     return `${hero()}
       <nav class="event-jump" aria-label="Sezioni evento">
-        <button type="button" data-event-jump="event-neighbors">Vicini</button>
-        <button type="button" data-event-jump="event-how">Come iniziare</button>
-        <button type="button" data-event-jump="event-keepsakes">Keepsake</button>
-        <button type="button" data-event-jump="event-zone">Zona H84</button>
-        <button type="button" data-event-jump="event-daily">Routine</button>
-        <button type="button" data-event-jump="event-snow">Neve</button>
-        <button type="button" data-event-jump="event-calendar">Calendario</button>
+        <button type="button" data-event-jump="event-collection">Collezione</button>
+        <button type="button" data-event-jump="event-pass">Battle pass</button>
+        <button type="button" data-event-jump="event-islets">Isole</button>
+        <button type="button" data-event-jump="event-sets">Set e vestiti</button>
       </nav>
-      ${neighborsSection()}
-      ${howToSection()}
-      ${keepsakeSection()}
-      ${zoneSection()}
-      ${dailySection()}
-      ${snowSection()}
-      ${timelineSection()}
-      ${sourcesSection()}`;
+      ${quickStart()}
+      ${collectionSection()}
+      ${passSection()}
+      ${isletSection()}
+      ${extrasSection()}
+      ${detailsSection()}`;
   }
 
   document.addEventListener("click", (clickEvent) => {
     const jump = clickEvent.target.closest("[data-event-jump]");
-    if (!jump) return;
-    const target = document.getElementById(jump.dataset.eventJump);
-    if (!target) return;
-    clickEvent.preventDefault();
-    target.scrollIntoView({ behavior: motionAllowed() ? "smooth" : "auto", block: "start" });
-    target.setAttribute("tabindex", "-1");
-    target.focus({ preventScroll: true });
+    if (jump) {
+      const target = document.getElementById(jump.dataset.eventJump);
+      if (!target) return;
+      clickEvent.preventDefault();
+      target.scrollIntoView({ behavior: motionAllowed() ? "smooth" : "auto", block: "start" });
+      target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+      return;
+    }
+    const filter = clickEvent.target.closest("[data-event-filter]");
+    if (!filter) return;
+    const section = filter.closest(".season-collection");
+    if (!section) return;
+    const key = filter.dataset.eventFilter;
+    section.querySelectorAll("[data-event-filter]").forEach((button) => button.classList.toggle("active", button === filter));
+    section.querySelectorAll("[data-event-item]").forEach((card) => {
+      card.hidden = key !== "all" && card.dataset.eventItem !== key;
+    });
   });
 
   window.eventView = eventView;
