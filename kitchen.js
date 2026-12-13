@@ -2,7 +2,7 @@
 
 const kitchenDishes = window.FIELD_KITCHEN;
 const dishById = new Map(kitchenDishes.map((dish) => [dish.id,dish]));
-const kitchen = { type:"", query:"", picker:null };
+const kitchen = { type:"", query:"", effect:"", picker:null };
 const kitchenDrafts = new Map();
 const kitchenSlots = new Map();
 const proficiencyBonuses = [0,10,15,20];
@@ -24,6 +24,69 @@ const supplementalIngredients = [
   id:"ingredient." + key, name:{eng:title}, sellPrice, cookingGrade,
   art:"art/kitchen-" + key + ".png", countsAs:tags.map((tag) => ({key:tag}))
 }));
+
+const temporaryEffectInfo = {
+  "Quick Tilling I": {description:"Tilling soil and transplanting plants goes faster.", meta:"40 seconds"},
+  "Quick Tilling II": {description:"Tilling soil and transplanting plants goes faster.", meta:"70 seconds"},
+  "Quick Tilling III": {description:"Tilling soil and transplanting plants goes faster.", meta:"100 seconds"},
+  "Lightfoot I": {description:"Creatures are harder to startle, which helps with bug catching and beachcombing.", meta:"25 seconds"},
+  "Lightfoot II": {description:"Creatures are harder to startle, which helps with bug catching and beachcombing.", meta:"40 seconds"},
+  "Lightfoot III": {description:"Creatures are harder to startle, which helps with bug catching and beachcombing.", meta:"60 seconds"},
+  "Angler's Strength I": {description:"Tough freshwater fish bite more easily and tough saltwater fish are easier to reel in.", meta:"25 seconds"},
+  "Angler's Strength II": {description:"Tough freshwater fish bite more easily and tough saltwater fish are easier to reel in.", meta:"40 seconds"},
+  "Angler's Strength III": {description:"Tough freshwater fish bite more easily and tough saltwater fish are easier to reel in.", meta:"60 seconds"},
+  "Spreading Joy I": {description:"Gives back 30 Strength when gifting the dish.", meta:"Gift effect"},
+  "Spreading Joy II": {description:"Gives back 50 Strength when gifting the dish.", meta:"Gift effect"},
+  "Power Spread I": {description:"One watering or fertilizing covers up to 12 nearby plots.", meta:"4 uses"},
+  "Power Spread II": {description:"One watering or fertilizing covers up to 12 nearby plots.", meta:"8 uses"},
+  "Power Spread III": {description:"One watering or fertilizing covers up to 12 nearby plots.", meta:"10 uses"},
+  "Mighty Strike I": {description:"One hit on a tree or ore deposit knocks out everything it has left.", meta:"6 uses"},
+  "Mighty Strike III": {description:"One hit on a tree or ore deposit knocks out everything it has left.", meta:"15 uses"}
+};
+
+const temporaryEffectOrder = [
+  "Quick Tilling I", "Quick Tilling II", "Quick Tilling III",
+  "Lightfoot I", "Lightfoot II", "Lightfoot III",
+  "Angler's Strength I", "Angler's Strength II", "Angler's Strength III",
+  "Power Spread I", "Power Spread II", "Power Spread III",
+  "Mighty Strike I", "Mighty Strike III",
+  "Spreading Joy I", "Spreading Joy II"
+];
+
+function temporaryEffectsFor(dish) {
+  const counts = new Map();
+  String(dish.effects || "").split(/\s*,\s*/).filter(Boolean)
+    .forEach((name) => counts.set(name,(counts.get(name) || 0) + 1));
+  return [...counts].map(([name,count]) => ({
+    name,
+    count,
+    info:temporaryEffectInfo[name] || {description:"Effect details are not available in the catalog.", meta:""}
+  }));
+}
+
+function kitchenEffectFilters() {
+  const counts = new Map();
+  let withoutEffect = 0;
+  kitchenDishes.forEach((dish) => {
+    const effects = temporaryEffectsFor(dish);
+    if (!effects.length) withoutEffect += 1;
+    effects.forEach(({name}) => counts.set(name,(counts.get(name) || 0) + 1));
+  });
+  const names = [...counts.keys()].sort((a,b) => {
+    const ai = temporaryEffectOrder.indexOf(a);
+    const bi = temporaryEffectOrder.indexOf(b);
+    if (ai < 0 && bi < 0) return a.localeCompare(b);
+    if (ai < 0) return 1;
+    if (bi < 0) return -1;
+    return ai - bi;
+  });
+  return `<div class="kitchen-effect-filter"><span class="kitchen-effect-filter-label">Temporary skill</span>
+    <div class="segments kitchen-effects" aria-label="Temporary skill granted by food">
+      <button type="button" data-kitchen-effect="" aria-pressed="${!kitchen.effect}">All skills <span class="chip-count">${kitchenDishes.length}</span></button>
+      ${names.map((name) => `<button type="button" data-kitchen-effect="${escape(name)}" aria-pressed="${kitchen.effect === name}">${escape(name)} <span class="chip-count">${counts.get(name)}</span></button>`).join("")}
+      <button type="button" data-kitchen-effect="__none" aria-pressed="${kitchen.effect === "__none"}">No skill <span class="chip-count">${withoutEffect}</span></button>
+    </div></div>`;
+}
 
 function kitchenIngredients() {
   if (!kitchenIngredientIndex) {
@@ -78,15 +141,23 @@ function kitchenView() {
       <input id="kitchen-query" type="search" placeholder="Search dishes or ingredients…" value="${escape(kitchen.query)}"></label>
       <div class="segments kitchen-types" aria-label="Dish type">${["",...types].map((type) =>
         `<button type="button" data-kitchen-type="${escape(type)}" aria-pressed="${type === kitchen.type}">${escape(type || "All dishes")}</button>`).join("")}</div>
+      ${kitchenEffectFilters()}
     </div>
     <p class="kitchen-note">Estimates use catalog ingredient values and the dish’s proficiency bonus. Actual prices can vary with item quality, market offers, and cooking outcomes.</p>
     <div id="kitchen-results">${kitchenResults()}</div>`;
 }
 
 function kitchenResults() {
-  const matches = kitchenDishes.filter((dish) => (!kitchen.type || kitchen.type === dish.type)
-    && matchesWords([dishName(dish),dish.name,dish.ingredients,dish.category,dish.cookware,dish.type].join(" "),kitchen.query));
-  return `<p class="result-meta" role="status">${matches.length} ${matches.length === 1 ? "dish" : "dishes"}</p>
+  const matches = kitchenDishes.filter((dish) => {
+    if (kitchen.type && kitchen.type !== dish.type) return false;
+    const effects = temporaryEffectsFor(dish);
+    if (kitchen.effect === "__none" && effects.length) return false;
+    if (kitchen.effect && kitchen.effect !== "__none" && !effects.some(({name}) => name === kitchen.effect)) return false;
+    const effectText = effects.map(({name,info}) => `${name} ${info.description}`).join(" ");
+    return matchesWords([dishName(dish),dish.name,dish.ingredients,dish.category,dish.cookware,dish.type,effectText].join(" "),kitchen.query);
+  });
+  const effectLabel = kitchen.effect === "__none" ? "no temporary skill" : kitchen.effect;
+  return `<p class="result-meta" role="status">${matches.length} ${matches.length === 1 ? "dish" : "dishes"}${effectLabel ? ` - ${escape(effectLabel)}` : ""}</p>
     ${matches.length ? `<div class="kitchen-rows">${matches.map(kitchenRow).join("")}</div>`
       : '<div class="empty"><h2>No dishes match</h2><p>Try a different ingredient or dish type.</p></div>'}`;
 }
@@ -110,14 +181,25 @@ function kitchenRow(dish) {
   const title = dishName(dish);
   const draft = kitchenDraft(dish);
   const slots = ingredientSlots(dish);
+  const effects = temporaryEffectsFor(dish);
   return `<article class="dish-card kitchen-row" data-kitchen-row="${escape(dish.id)}">
     <div class="recipe-overview">
+      <div class="dish-summary">
       <button class="dish-open" type="button" data-open="${escape(dish.id)}">
         <span class="dish-art" ${rarityArt(entry)}>${entry ? imageFor(entry) : ""}</span>
         <span class="dish-copy"><span class="dish-type">${escape([dish.type,dish.category].filter(Boolean).join(" · "))}</span>
         <strong>${escape(title)}</strong>
         <small>${escape([dish.cookware,dish.chef ? `Chef Lv. ${dish.chef}` : ""].filter(Boolean).join(" · "))}</small></span>
       </button>
+        <div class="dish-effects" aria-label="Temporary skills for ${escape(title)}">
+          <span class="dish-effects-label">Temporary skill</span>
+          ${effects.length ? effects.map(({name,count,info}) => `<div class="dish-effect">
+            <div class="dish-effect-head"><strong>${escape(name)}</strong>${count > 1 ? `<span class="dish-effect-count">&times;${count}</span>` : ""}
+            ${info.meta ? `<span class="dish-effect-meta">${escape(info.meta)}</span>` : ""}</div>
+            <p>${escape(info.description)}</p></div>`).join("")
+            : '<p class="dish-effects-empty">No temporary skill</p>'}
+        </div>
+      </div>
       <div class="kitchen-slot-list" aria-label="Ingredients for ${escape(title)}">${slots.length
         ? slots.map((slot,index) => kitchenSlot(dish,index,slot,draft.picks[index])).join("")
         : "<p>Miracle Feast recipes can occur as bonus outcomes. They have no fixed ingredient list.</p>"}</div>
@@ -300,6 +382,16 @@ function handleKitchenClick(button) {
     $("#kitchen-results").innerHTML = kitchenResults();
     return;
   }
+  if ("kitchenEffect" in button.dataset) {
+    clearTimeout(kitchenSearchTimer);
+    closeIngredientPicker();
+    kitchen.effect = button.dataset.kitchenEffect;
+    for (const filter of document.querySelectorAll("[data-kitchen-effect]")) {
+      filter.setAttribute("aria-pressed",String(filter === button));
+    }
+    $("#kitchen-results").innerHTML = kitchenResults();
+    return;
+  }
   const row = button.closest("[data-kitchen-row]");
   if (!row) return;
   const dish = dishById.get(row.dataset.kitchenRow);
@@ -364,6 +456,7 @@ function openKitchenRecipe(id) {
   if ($("#entry-dialog").open) $("#entry-dialog").close();
   if (!kitchenRowElement(id)) {
     kitchen.type = "";
+    kitchen.effect = "";
     kitchen.query = dishName(dish);
     navigate("kitchen");
   }
