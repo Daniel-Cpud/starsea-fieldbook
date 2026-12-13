@@ -41,7 +41,47 @@ const temporaryEffectInfo = {
   "Power Spread II": {description:"One watering or fertilizing covers up to 12 nearby plots.", meta:"8 uses"},
   "Power Spread III": {description:"One watering or fertilizing covers up to 12 nearby plots.", meta:"10 uses"},
   "Mighty Strike I": {description:"One hit on a tree or ore deposit knocks out everything it has left.", meta:"6 uses"},
+  "Mighty Strike II": {description:"One hit on a tree or ore deposit knocks out everything it has left.", meta:"9 uses"},
   "Mighty Strike III": {description:"One hit on a tree or ore deposit knocks out everything it has left.", meta:"15 uses"}
+};
+
+const temporaryEffectOverrides = {
+  "recipe.2010025":"Power Spread I",
+  "recipe.2010030":"Mighty Strike I",
+  "recipe.2010032":"Power Spread I",
+  "recipe.2010045":"Angler's Strength II",
+  "recipe.2010048":"Power Spread I",
+  "recipe.2010050":"Angler's Strength III",
+  "recipe.2010055":"Angler's Strength III",
+  "recipe.2010057":"Mighty Strike I",
+  "recipe.2010058":"Mighty Strike II",
+  "recipe.2010061":"Quick Tilling I",
+  "recipe.2010062":"Quick Tilling III",
+  "recipe.2010066":"Angler's Strength I",
+  "recipe.2010075":"Power Spread I",
+  "recipe.2010077":"Mighty Strike I",
+  "recipe.2010078":"Power Spread I",
+  "recipe.2010081":"Lightfoot II",
+  "recipe.2010082":"Quick Tilling III",
+  "recipe.2010083":"Mighty Strike III",
+  "recipe.2010084":"Quick Tilling III",
+  "recipe.2010085":"Angler's Strength III",
+  "recipe.2010086":"Power Spread III",
+  "recipe.2010088":"Power Spread III",
+  "recipe.2010092":"Power Spread I",
+  "recipe.2010106":"Power Spread I",
+  "recipe.2010113":"Power Spread I",
+  "recipe.2010117":"Quick Tilling II",
+  "recipe.2010300":"Angler's Strength I",
+  "recipe.2010301":"Angler's Strength I",
+  "recipe.2010308":"Quick Tilling II",
+  "recipe.2010313":"Power Spread II",
+  "recipe.2010317":"Quick Tilling I",
+  "recipe.2010319":"Power Spread II",
+  "recipe.2010329":"Power Spread III",
+  "recipe.2010332":"Power Spread III",
+  "recipe.2010336":"Quick Tilling II",
+  "recipe.2010500":"Quick Tilling II"
 };
 
 const temporaryEffectOrder = [
@@ -49,17 +89,14 @@ const temporaryEffectOrder = [
   "Lightfoot I", "Lightfoot II", "Lightfoot III",
   "Angler's Strength I", "Angler's Strength II", "Angler's Strength III",
   "Power Spread I", "Power Spread II", "Power Spread III",
-  "Mighty Strike I", "Mighty Strike III",
+  "Mighty Strike I", "Mighty Strike II", "Mighty Strike III",
   "Spreading Joy I", "Spreading Joy II"
 ];
 
 function temporaryEffectsFor(dish) {
-  const counts = new Map();
-  String(dish.effects || "").split(/\s*,\s*/).filter(Boolean)
-    .forEach((name) => counts.set(name,(counts.get(name) || 0) + 1));
-  return [...counts].map(([name,count]) => ({
+  const names = String(temporaryEffectOverrides[dish.id] || dish.effects || "").split(/\s*,\s*/).filter(Boolean);
+  return [...new Set(names)].map((name) => ({
     name,
-    count,
     info:temporaryEffectInfo[name] || {description:"Effect details are not available in the catalog.", meta:""}
   }));
 }
@@ -193,8 +230,8 @@ function kitchenRow(dish) {
       </button>
         <div class="dish-effects" aria-label="Temporary skills for ${escape(title)}">
           <span class="dish-effects-label">Temporary skill</span>
-          ${effects.length ? effects.map(({name,count,info}) => `<div class="dish-effect">
-            <div class="dish-effect-head"><strong>${escape(name)}</strong>${count > 1 ? `<span class="dish-effect-count">&times;${count}</span>` : ""}
+          ${effects.length ? effects.map(({name,info}) => `<div class="dish-effect">
+            <div class="dish-effect-head"><strong>${escape(name)}</strong>
             ${info.meta ? `<span class="dish-effect-meta">${escape(info.meta)}</span>` : ""}</div>
             <p>${escape(info.description)}</p></div>`).join("")
             : '<p class="dish-effects-empty">No temporary skill</p>'}

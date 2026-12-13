@@ -546,7 +546,7 @@ main:is([data-view=shops],[data-view=market],[data-view=trading]){width:100%;pad
 .dish-effect{display:grid;gap:2px;min-width:0}
 .dish-effect-head{display:flex;align-items:center;flex-wrap:wrap;gap:3px 5px;min-width:0}
 .dish-effect-head strong{color:#5b3c25;font-size:.8rem;line-height:1.15;overflow-wrap:anywhere}
-.dish-effect-count,.dish-effect-meta{padding:1px 5px;border-radius:99px;background:#ead8bd;color:#6b4c32;font-size:.63rem;font-weight:800;line-height:1.35;white-space:nowrap}
+.dish-effect-meta{padding:1px 5px;border-radius:99px;background:#ead8bd;color:#6b4c32;font-size:.63rem;font-weight:800;line-height:1.35;white-space:nowrap}
 .dish-effect-meta{margin-left:auto;background:#eef2e4;color:#4d613f}
 .dish-effect p{margin:0;color:var(--muted);font-size:.72rem;line-height:1.24}
 .dish-effects-empty{margin:0;color:var(--muted);font-size:.74rem}
