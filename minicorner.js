@@ -14,7 +14,9 @@ function miniCornerView() {
         `<button type="button" data-mini-kind="${key}" aria-pressed="${kind === key}">${label}</button>`).join("")}</div>
       <label>Server <select id="mini-server" aria-label="Server">${marketServers.filter(([key]) => key !== "cht").map(([key,label]) =>
         `<option value="${key}" ${server === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>
+      <button class="button outline" type="button" id="mini-refresh">Aggiorna</button>
     </section>
+    <p class="result-meta" id="mini-refresh-status" role="status"></p>
     <div id="mini-results" aria-busy="true"><p class="result-meta">Loading MiniCorner posts…</p></div>`;
 }
 
@@ -59,18 +61,27 @@ function stopMiniCorner() {
   miniCornerObserver?.disconnect();
 }
 
-async function loadMiniCorner() {
+async function loadMiniCorner({refresh = false} = {}) {
   stopMiniCorner();
   const results = $("#mini-results");
   if (!results) return;
   const {server,kind} = miniCornerState;
+  const refreshButton = $("#mini-refresh");
+  const refreshStatus = $("#mini-refresh-status");
   const request = document.createElement("div");
   results.replaceChildren(request);
   results.setAttribute("aria-busy","true");
+  refreshButton.setAttribute("aria-disabled","true");
+  refreshStatus.textContent = refresh ? "Controllo dei nuovi post…" : "";
   request.innerHTML = '<p class="result-meta">Loading MiniCorner posts…</p>';
-  const data = await readMarketData().catch(() => null);
+  const url = new URL(publishedMarketData);
+  if (refresh) url.searchParams.set("refresh",Date.now());
+  const latest = await (refresh ? fetchMarketData(url) : readMarketData()).catch(() => null);
+  if (latest && (!marketData || Date.parse(latest.updated) >= Date.parse(marketData.updated))) {
+    marketData = latest;
+  }
   if (!request.isConnected) return;
-  let feed = data?.minicorner?.[server]?.[kind];
+  let feed = marketData?.minicorner?.[server]?.[kind];
   if (!feed?.pages) {
     // The branch's short CDN alias can refresh before its full-ref URL.
     const fresh = await fetchMarketData(publishedMarketData.replace("/refs/heads/","")).catch(() => null);
@@ -79,6 +90,12 @@ async function loadMiniCorner() {
     if (candidate?.pages) feed = candidate;
   }
   results.setAttribute("aria-busy","false");
+  refreshButton.removeAttribute("aria-disabled");
+  if (!latest && refresh) {
+    refreshStatus.textContent = feed ? "Aggiornamento non riuscito. Mostro gli ultimi post disponibili." : "Aggiornamento non riuscito. Riprova.";
+  } else if (refresh) {
+    refreshStatus.textContent = "Controllo completato.";
+  }
   if (!feed?.posts.length) {
     request.innerHTML = `<p class="result-meta">No recent posts available. <a href="${miniCornerSource()}" target="_blank" rel="noopener noreferrer">Open the feed on Gameta</a>.</p>`;
     return;
@@ -143,6 +160,10 @@ async function loadMiniCorner() {
 }
 
 function handleMiniCornerClick(button) {
+  if (button.id === "mini-refresh" && button.getAttribute("aria-disabled") !== "true") {
+    loadMiniCorner({refresh:true});
+    return;
+  }
   const {miniKind} = button.dataset;
   if (miniKind) {
     miniCornerState.kind = miniKind;

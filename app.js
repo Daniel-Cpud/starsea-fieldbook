@@ -394,7 +394,7 @@ function render(animate = false) {
   if (state.view === "gifts") main.innerHTML = neighborGiftsView();
   if (state.view === "minicorner") {
     main.innerHTML = miniCornerView();
-    loadMiniCorner();
+    loadMiniCorner({refresh:true});
   }
   if (state.view === "craft") main.innerHTML = craftView();
   if (state.view === "kitchen") main.innerHTML = kitchenView();
@@ -598,4 +598,4 @@ $("#locale").innerHTML = Object.entries(locales).map(([key, label]) => `<option 
 $("#locale").value = state.locale;
 $("#snapshot").textContent = catalog.updated ? `Catalog snapshot · ${new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(catalog.updated))}` : "Catalog unavailable";
 syncRoute();
-render(true);
+if (!$("#main").dataset.view) render(true);
