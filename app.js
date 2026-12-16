@@ -18,9 +18,9 @@ const tabs = [
   ["home", "Overview", "planetoid.hexia"], ["updates", "Latest Event Updates", "currency.200008"],
   ["event", "Season of Snowfall", "currency.200008"],
   ["catalog", "Omnidex", "critter.41001"],
-  ["atlas", "Starsea Atlas", "planetoid.tafa"],
-  ["gifts", "Neighbor gifts", "neighbor.12"], ["minicorner", "MiniCorner", "planetoid.hexia"],
-  ...Object.entries(fieldBooks).map(([key,{title,icon}]) => [key,title,icon]),
+  ["garden", "Garden Lab", "forage.50195"], ["crops", "Crop Breeding", "crop.30220"], ["atlas", "Starsea Atlas", "planetoid.tafa"],
+  ["gifts", "Neighbor gifts", "neighbor.12"], ["minicorner", "MiniCorner", "planetoid.hexia"], ["craft", "Crafting Guide", "recipe.111101"],
+  ["kitchen", "Kitchen Menu", "recipe.2010024"],
   ["market", "Greenmarket prices", "currency.200002"],
   ["shops", "Glenn’s Goods Today", "neighbor.3"], ["trading", "Trading", "forage.30161"]
 ];
@@ -73,7 +73,7 @@ function getSaved() {
 }
 const saved = getSaved();
 const state = {
-  view: "home", kind: "fish", category: "", query: "", sort: "index", marketItem: "", bookPage: "",
+  view: "home", kind: "fish", category: "", query: "", sort: "index", marketItem: "",
   locale: locales[saved.locale] ? saved.locale : "eng",
   motionPaused: saved.motionPaused === true,
   basket: saved.basket || {}
@@ -183,14 +183,11 @@ function card(entry, eager = false) {
   </article>`;
 }
 
-function navigate(view, { kind = "fish", query = "", scroll = true, marketItem = "", atlasItem = "", bookPage = "", animateBook = true, replaceBook = false } = {}) {
+function navigate(view, { kind = "fish", query = "", scroll = true, marketItem = "", atlasItem = "", gardenTab = "flowers" } = {}) {
   const changedView = state.view !== view;
-  const previousPage = state.bookPage;
   if (state.view === "minicorner" && changedView) stopMiniCorner();
   state.view = view;
-  const book = fieldBooks[view];
-  state.bookPage = book ? resolveBookPage(view,bookPage) : "";
-  if ((changedView || previousPage !== state.bookPage) && $("#reader-dialog").open) $("#reader-dialog").close();
+  if (view === "garden") garden.tab = gardenTab === "planner" ? "planner" : "flowers";
   state.kind = kind;
   const validMarketItem = view === "market" ? marketCrops.includes(marketItem)
     : byId.has(marketItem) || /^\d{1,9}$/.test(marketItem);
@@ -200,35 +197,20 @@ function navigate(view, { kind = "fish", query = "", scroll = true, marketItem =
   state.sort = "index";
   if (view === "catalog") resetCatchFilters();
   if (view === "atlas") voyage.selected = voyageStops.has(atlasItem) ? atlasItem : "";
-  const hash = viewHash(view, view === "atlas" ? voyage.selected : book && state.bookPage !== "index" ? state.bookPage : state.marketItem);
-  if (location.hash !== hash && !(view === "catalog" && location.hash === "#catalog")) {
-    if (replaceBook) history.replaceState({view},"",hash);
-    else history.pushState({view},"",hash);
-  }
-  const turningPage = !changedView && book && previousPage !== state.bookPage;
-  const previousSpread = turningPage && animateBook && motionAllowed() ? $(".reader-spread") : null;
+  const hash = viewHash(view, view === "atlas" ? voyage.selected : view === "garden" && garden.tab === "planner" ? "planner" : state.marketItem);
+  if (location.hash !== hash && !(view === "catalog" && location.hash === "#catalog")) history.pushState({ view }, "", hash);
   render(changedView);
-  const [chapter,spread] = state.bookPage.split("~");
-  const [oldChapter,oldSpread] = previousPage.split("~");
-  if (previousSpread) {
-    const sequence = ["index",...book.chapters.map(([key]) => key),...Object.keys(book.tools || {})];
-    const reverse = chapter === oldChapter ? (Number(spread) || 1) < (Number(oldSpread) || 1)
-      : sequence.indexOf(chapter) < sequence.indexOf(oldChapter);
-    animateBookTurn(previousSpread,reverse);
-  }
   if (scroll) {
     window.scrollTo(0, 0);
-    const match = $("#reader-match");
-    if (match) match.scrollIntoView({block:"nearest"});
-    (match || $(turningPage ? "#book-page-title" : "#main")).focus({ preventScroll: true });
+    $("#main").focus({ preventScroll: true });
   }
 }
 function renderNav() {
   const nav = $("#nav");
   if (!nav.children.length) {
-    nav.innerHTML = `<p>EXPLORE</p>` + tabs.filter(([key]) => !fieldBooks[key] && !marketBoards[key]).map(navLink).join("")
-      + `<p>BOOKS</p>` + tabs.filter(([key]) => fieldBooks[key]).map(navLink).join("")
-      + `<p>MARKET BOARDS</p>` + tabs.filter(([key]) => marketBoards[key]).map(navLink).join("");
+    const boardStart = tabs.findIndex(([key]) => ["market", "shops", "trading"].includes(key));
+    nav.innerHTML = `<p>EXPLORE</p>` + tabs.slice(0, boardStart).map(navLink).join("")
+      + `<p>MARKET BOARDS</p>` + tabs.slice(boardStart).map(navLink).join("");
   }
   for (const link of nav.querySelectorAll("a")) {
     if (link.dataset.view === state.view) link.setAttribute("aria-current", "page");
@@ -259,8 +241,8 @@ function home() {
   </section>
   <div class="quick-grid">
     ${quick("atlas", "planetoid.tafa", "Starsea Atlas", "Find islets, creatures, and materials", "lilac")}
-    ${quick("garden", "forage.50195", "Flower Breeding", "Plan crosses and find flower varieties", "rose")}
-    ${quick("crops", "crop.30220", "Crop Breeding", "Compare planting layouts and harvest grades", "mint")}
+    ${quick("garden", "forage.50195", "Garden Lab", "Find flower crosses and plan breeding", "rose")}
+    ${quick("crops", "crop.30220", "Crop Breeding", "Find crop layouts and harvest grades", "mint")}
     ${quick("gifts", "neighbor.12", "Neighbor gifts", "Look up birthdays and favorite gifts", "butter")}
   </div>
   ${homeMarketCarousel()}`;
@@ -395,7 +377,7 @@ function showEntry(id) {
 function render(animate = false) {
   clearTimeout(searchTimer);
   renderNav();
-  $("#global-query").value = state.view === "catalog" ? state.query : bookIndexQueries.get(state.view) || "";
+  $("#global-query").value = state.view === "catalog" ? state.query : state.view === "craft" ? craft.query : state.view === "kitchen" ? kitchen.query : "";
   const main = $("#main");
   main.dataset.view = state.view;
   if (state.view === "home") {
@@ -414,7 +396,10 @@ function render(animate = false) {
     main.innerHTML = miniCornerView();
     loadMiniCorner();
   }
-  if (fieldBooks[state.view]) main.innerHTML = bookView(state.view,state.bookPage);
+  if (state.view === "craft") main.innerHTML = craftView();
+  if (state.view === "kitchen") main.innerHTML = kitchenView();
+  if (state.view === "garden") main.innerHTML = gardenView();
+  if (state.view === "crops") main.innerHTML = gardenView(true);
   if (state.view === "atlas") main.innerHTML = atlasView();
   if (marketBoards[state.view]) {
     main.innerHTML = marketBoardView(state.view);
@@ -470,7 +455,7 @@ document.addEventListener("click", (event) => {
   if (data.view) {
     event.preventDefault();
     if (data.marketItem && $("#entry-dialog").open) $("#entry-dialog").close();
-    navigate(data.view, { marketItem: data.marketItem, bookPage: data.bookPage });
+    navigate(data.view, { marketItem: data.marketItem });
   }
   if ("kind" in data) {
     state.kind = data.kind;
@@ -534,19 +519,16 @@ document.addEventListener("submit", (event) => {
     const query = $("#global-query").value.trim();
     const matching = query ? entries.filter((entry) => matchesWords(allNames.get(entry.id), query)) : [];
     const dexMatches = matching.filter((entry) => dexShelf(entry));
-    if (fieldBooks[state.view]) {
-      bookIndexQueries.set(state.view,query);
-      navigate(state.view);
-      return;
-    }
-    if (!dexMatches.length && matching.some((entry) => entry.materials?.length)) {
-      bookIndexQueries.set("craft",query);
+    if (state.view === "craft" || (!dexMatches.length && matching.some((entry) => entry.materials?.length))) {
+      craft.query = query;
+      craft.category = "";
       navigate("craft");
       return;
     }
-    if (!dexMatches.length && query
-        && kitchenDishes.some((dish) => matchesWords(dishName(dish) + " " + dish.name, query))) {
-      bookIndexQueries.set("kitchen",query);
+    if (state.view === "kitchen" || (!dexMatches.length && query
+        && kitchenDishes.some((dish) => matchesWords(dishName(dish) + " " + dish.name, query)))) {
+      kitchen.query = query;
+      kitchen.type = "";
       navigate("kitchen");
       return;
     }
@@ -566,9 +548,6 @@ document.addEventListener("input", (event) => {
   handleFieldInput(event.target);
   if (marketBoards[state.view]) handleNativeMarketInput(event.target);
   if (state.view === "garden" || state.view === "crops") handleGardenInput(event.target);
-  if (event.target.id === "book-index-query") {
-    if (!event.isComposing) searchBookIndex(event.target);
-  }
   if (state.view === "craft") handleCraftInput(event.target);
   if (state.view === "kitchen") handleKitchenInput(event.target);
   if (event.target.id === "catalog-query") {
@@ -611,7 +590,7 @@ function syncRoute() {
     history.replaceState(null, "", "#gifts");
   }
   const route = hash === "omnidex" ? "catalog" : hash;
-  if (tabs.some(([key]) => key === route)) navigate(route, { scroll: false, marketItem: item, atlasItem: item, bookPage: item });
+  if (tabs.some(([key]) => key === route)) navigate(route, { scroll: false, marketItem: item, atlasItem: item, gardenTab: item });
   else if (!route && state.view !== "home") navigate("home", { scroll: false });
 }
 window.addEventListener("popstate", syncRoute);

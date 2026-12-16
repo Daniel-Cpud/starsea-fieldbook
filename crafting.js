@@ -28,11 +28,11 @@ function craftMaterialRow(entry, qty, material) {
     <b>×${fmt(qty)}</b></li>`;
 }
 
-function craftView(book = false) {
+function craftView() {
   const categories = [...new Set(entries.filter((entry) => entry.materials?.length)
     .map((recipe) => craftOutput(recipe)?.subCategory || craftOutput(recipe)?.category).filter(Boolean))]
     .sort((a,b) => human(a).localeCompare(human(b)));
-  return `${book ? "" : heading("WORKSHOP", "Crafting Guide", "Find Inspo Cards, gather their materials, and check what the finished item sells for.")}
+  return `${heading("WORKSHOP", "Crafting Guide", "Find Inspo Cards, gather their materials, and check what the finished item sells for.")}
     <div class="filters craft-filters"><div class="filters-row">
       <label class="inline-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Search crafting recipes</span>
       <input type="search" id="craft-query" placeholder="Search items, Inspo Cards, or materials…" value="${escape(craft.query)}"></label>
@@ -41,7 +41,7 @@ function craftView(book = false) {
       <label class="select"><span class="sr-only">Sort crafting recipes</span><select id="craft-sort">${gardenOptions(
         [["index","Inspo Card order"],["name","Item name"],["sell","Finished sell price"],["materials","Material sell value"]],craft.sort)}</select></label>
     </div></div>
-    ${book ? "" : craftingList()}
+    ${craftingList()}
     <div id="craft-results">${craftResults()}</div>`;
 }
 
@@ -87,7 +87,7 @@ function craftRow({ recipe, output, materials, total }) {
   </article>`;
 }
 
-function craftingList(book = false) {
+function craftingList() {
   const recipes = Object.entries(state.basket)
     .filter(([id,count]) => Number.isSafeInteger(count) && count > 0 && byId.get(id)?.materials?.length);
   const totals = new Map();
@@ -100,7 +100,7 @@ function craftingList(book = false) {
   }
   const combined = [...totals.values()];
   const total = materialSellTotal(combined);
-  return `<details class="panel crafting-list" ${book || state.craftOpen ? "open" : ""}>
+  return `<details class="panel crafting-list" ${state.craftOpen ? "open" : ""}>
     <summary>Crafting list${recipes.length ? ` · ${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}` : ""}</summary>
     <div class="crafting-list-body">
     ${recipes.length ? `<div class="two-col craft-grid">
@@ -116,7 +116,7 @@ function craftingList(book = false) {
 function updateCraftingList() {
   const list = $(".crafting-list");
   if (!list) return;
-  list.outerHTML = craftingList(state.view === "craft" && state.bookPage === "materials");
+  list.outerHTML = craftingList();
 }
 
 function addCraftRecipe(id, batches) {
