@@ -70,7 +70,14 @@ async function loadMiniCorner() {
   request.innerHTML = '<p class="result-meta">Loading MiniCorner posts…</p>';
   const data = await readMarketData().catch(() => null);
   if (!request.isConnected) return;
-  const feed = data?.minicorner?.[server]?.[kind];
+  let feed = data?.minicorner?.[server]?.[kind];
+  if (!feed?.pages) {
+    // The branch's short CDN alias can refresh before its full-ref URL.
+    const fresh = await fetchMarketData(publishedMarketData.replace("/refs/heads/","")).catch(() => null);
+    if (!request.isConnected) return;
+    const candidate = fresh?.minicorner?.[server]?.[kind];
+    if (candidate?.pages) feed = candidate;
+  }
   results.setAttribute("aria-busy","false");
   if (!feed?.posts.length) {
     request.innerHTML = `<p class="result-meta">No recent posts available. <a href="${miniCornerSource()}" target="_blank" rel="noopener noreferrer">Open the feed on Gameta</a>.</p>`;

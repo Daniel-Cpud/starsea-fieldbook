@@ -729,6 +729,7 @@ button.market-request-item:hover{background:#f8ecd5}
 .mini-outfit img{width:27px;height:27px;object-fit:contain}
 .mini-more{display:flex;justify-content:center;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:16px 0}
 .mini-more .result-meta{margin:0}
+.mini-more button[hidden]{display:none}
 .field-book{--cover:#e5e9d7;--cover-ink:#344b3b;--spine:#829b7c;min-width:0}
 .book-rose{--cover:#f2dedc;--cover-ink:#653e45;--spine:#b58089}
 .book-butter{--cover:#f4e5be;--cover-ink:#664e27;--spine:#ad8650}
