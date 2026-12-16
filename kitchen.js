@@ -492,8 +492,10 @@ function openKitchenRecipe(id) {
   if (!dish) return;
   if ($("#entry-dialog").open) $("#entry-dialog").close();
   if (!kitchenRowElement(id)) {
-    const spread = Math.floor(kitchenDishes.indexOf(dish) / bookSpreadSize) + 1;
+    const index = kitchenDishes.indexOf(dish);
+    const spread = Math.floor(index / bookSpreadSize) + 1;
     navigate("kitchen",{bookPage:`recipes~${spread}`});
+    openBookRecord("kitchen","recipes",index);
   }
   requestAnimationFrame(() => {
     const row = kitchenRowElement(id);

@@ -183,13 +183,14 @@ function card(entry, eager = false) {
   </article>`;
 }
 
-function navigate(view, { kind = "fish", query = "", scroll = true, marketItem = "", atlasItem = "", bookPage = "" } = {}) {
+function navigate(view, { kind = "fish", query = "", scroll = true, marketItem = "", atlasItem = "", bookPage = "", animateBook = true, replaceBook = false } = {}) {
   const changedView = state.view !== view;
   const previousPage = state.bookPage;
   if (state.view === "minicorner" && changedView) stopMiniCorner();
   state.view = view;
   const book = fieldBooks[view];
   state.bookPage = book ? resolveBookPage(view,bookPage) : "";
+  if ((changedView || previousPage !== state.bookPage) && $("#reader-dialog").open) $("#reader-dialog").close();
   state.kind = kind;
   const validMarketItem = view === "market" ? marketCrops.includes(marketItem)
     : byId.has(marketItem) || /^\d{1,9}$/.test(marketItem);
@@ -200,16 +201,20 @@ function navigate(view, { kind = "fish", query = "", scroll = true, marketItem =
   if (view === "catalog") resetCatchFilters();
   if (view === "atlas") voyage.selected = voyageStops.has(atlasItem) ? atlasItem : "";
   const hash = viewHash(view, view === "atlas" ? voyage.selected : book && state.bookPage !== "index" ? state.bookPage : state.marketItem);
-  if (location.hash !== hash && !(view === "catalog" && location.hash === "#catalog")) history.pushState({ view }, "", hash);
-  render(changedView);
+  if (location.hash !== hash && !(view === "catalog" && location.hash === "#catalog")) {
+    if (replaceBook) history.replaceState({view},"",hash);
+    else history.pushState({view},"",hash);
+  }
   const turningPage = !changedView && book && previousPage !== state.bookPage;
+  const previousSpread = turningPage && animateBook && motionAllowed() ? $(".reader-spread") : null;
+  render(changedView);
   const [chapter,spread] = state.bookPage.split("~");
   const [oldChapter,oldSpread] = previousPage.split("~");
-  if (turningPage && spread && motionAllowed()) {
-    const reverse = chapter === oldChapter ? Number(spread) < Number(oldSpread)
-      : book.chapters.findIndex(([key]) => key === chapter) < book.chapters.findIndex(([key]) => key === oldChapter);
-    $(".reader-spread").classList.add(reverse
-      ? "page-turn-back" : "page-turn-forward");
+  if (previousSpread) {
+    const sequence = ["index",...book.chapters.map(([key]) => key),...Object.keys(book.tools || {})];
+    const reverse = chapter === oldChapter ? (Number(spread) || 1) < (Number(oldSpread) || 1)
+      : sequence.indexOf(chapter) < sequence.indexOf(oldChapter);
+    animateBookTurn(previousSpread,reverse);
   }
   if (scroll) {
     window.scrollTo(0, 0);
@@ -562,8 +567,7 @@ document.addEventListener("input", (event) => {
   if (marketBoards[state.view]) handleNativeMarketInput(event.target);
   if (state.view === "garden" || state.view === "crops") handleGardenInput(event.target);
   if (event.target.id === "book-index-query") {
-    bookIndexQueries.set(state.view,event.target.value);
-    $("#book-index-results").innerHTML = bookIndexResults(state.view,event.target.value);
+    if (!event.isComposing) searchBookIndex(event.target);
   }
   if (state.view === "craft") handleCraftInput(event.target);
   if (state.view === "kitchen") handleKitchenInput(event.target);
