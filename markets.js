@@ -19,7 +19,7 @@ const boardFilters = Object.fromEntries(marketSlides.map((key) => [key,{
 }]));
 const glennBrowse = {page:1, order:null};
 const marketPollInterval = 5 * 60_000;
-const publishedMarketData = "https://raw.githubusercontent.com/Daniel-Cpud/starsea-fieldbook/market-data/market-stock.json";
+const publishedMarketData = "https://raw.githubusercontent.com/Daniel-Cpud/starsea-fieldbook/refs/heads/market-data/market-stock.json";
 const shopCodeApi = document.querySelector('meta[name="shop-code-api"]')?.content;
 const shopCodePageSize = 8;
 const shopCodeLookups = new Map();
