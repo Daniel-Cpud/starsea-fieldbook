@@ -2,8 +2,8 @@
 
 const miniCornerUrl = "https://gameta.gg/petit-planet";
 const miniCornerKinds = [["all","All posts"],["blueprint","Blueprints"],["outfit","Outfit ideas"]];
-const miniCornerState = { server:"eu", kind:"all", page:1 };
-const miniCornerPageSize = 12;
+const miniCornerState = { server:"eu", kind:"all" };
+let miniCornerObserver;
 
 function miniCornerView() {
   const {server,kind} = miniCornerState;
@@ -55,40 +55,93 @@ function miniCornerCard(post) {
     </div></article>`;
 }
 
-function paintMiniCorner() {
-  const results = $("#mini-results");
-  if (!results) return;
-  const { server,kind } = miniCornerState;
-  const feed = marketData?.minicorner?.[server]?.[kind];
-  const posts = feed?.posts || [];
-  const pages = Math.ceil(posts.length / miniCornerPageSize);
-  const page = Math.max(1,Math.min(pages,miniCornerState.page));
-  const start = (page - 1) * miniCornerPageSize;
-  results.setAttribute("aria-busy","false");
-  results.innerHTML = posts.length ? `<div class="mini-result-heading"><p class="result-meta" id="mini-page-status" role="status" tabindex="-1">${start + 1}–${Math.min(start + miniCornerPageSize, posts.length)} of ${posts.length} recent posts</p>
-    <small>Checked ${escape(new Date(feed.updated * 1000).toLocaleString())}</small></div>
-    <div class="mini-grid">${posts.slice(start,start + miniCornerPageSize).map(miniCornerCard).join("")}</div>
-    ${marketPaginator(page,pages,"MiniCorner pages","data-mini-page")}`
-    : `<p class="result-meta">No recent posts available. <a href="${miniCornerSource()}" target="_blank" rel="noopener noreferrer">Open the feed on Gameta</a>.</p>`;
+function stopMiniCorner() {
+  miniCornerObserver?.disconnect();
 }
 
-function loadMiniCorner() {
-  readMarketData().then(paintMiniCorner,paintMiniCorner);
+async function loadMiniCorner() {
+  stopMiniCorner();
+  const results = $("#mini-results");
+  if (!results) return;
+  const {server,kind} = miniCornerState;
+  const request = document.createElement("div");
+  results.replaceChildren(request);
+  results.setAttribute("aria-busy","true");
+  request.innerHTML = '<p class="result-meta">Loading MiniCorner posts…</p>';
+  const data = await readMarketData().catch(() => null);
+  if (!request.isConnected) return;
+  const feed = data?.minicorner?.[server]?.[kind];
+  results.setAttribute("aria-busy","false");
+  if (!feed?.posts.length) {
+    request.innerHTML = `<p class="result-meta">No recent posts available. <a href="${miniCornerSource()}" target="_blank" rel="noopener noreferrer">Open the feed on Gameta</a>.</p>`;
+    return;
+  }
+  request.innerHTML = `<div class="mini-result-heading"><p class="result-meta">Recent posts</p>
+    <small>Checked ${escape(new Date(feed.updated * 1000).toLocaleString())}</small></div>
+    <div class="mini-grid"></div>
+    <div class="mini-more"><p class="result-meta" role="status"></p><button class="button outline" type="button">Load more posts</button></div>`;
+  const grid = request.querySelector(".mini-grid");
+  const marker = request.querySelector(".mini-more");
+  const status = marker.querySelector("p");
+  const button = marker.querySelector("button");
+  const seen = new Set();
+  let pending = [...feed.posts];
+  let nextPage = 2;
+  let loading = false;
+  const more = () => pending.length || nextPage <= (feed.pages || 1);
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) append();
+  },{rootMargin:"240px"});
+  miniCornerObserver = observer;
+
+  async function append() {
+    if (loading || !request.isConnected || !more()) return;
+    loading = true;
+    observer.unobserve(marker);
+    button.disabled = true;
+    let failed = false;
+    try {
+      if (!pending.length) {
+        status.textContent = "Loading older posts…";
+        const url = new URL(`minicorner/${server}/${kind}/${nextPage}.json`,publishedMarketData);
+        url.searchParams.set("updated",feed.updated);
+        const response = await fetch(url,{signal:AbortSignal.timeout(10_000)});
+        if (!response.ok) throw new Error("MiniCorner request failed");
+        const page = await response.json();
+        if (!Array.isArray(page.posts)) throw new Error("Unexpected MiniCorner response");
+        pending = page.posts;
+        nextPage++;
+      }
+      if (!request.isConnected) return;
+      const batch = pending.splice(0,12).filter((post) => {
+        if (!post.id || seen.has(post.id)) return false;
+        seen.add(post.id);
+        return true;
+      });
+      grid.insertAdjacentHTML("beforeend",batch.map(miniCornerCard).join(""));
+      status.textContent = more() ? `${seen.size} posts loaded` : `${seen.size} recent posts loaded. Open the full feed on Gameta for older posts.`;
+    } catch {
+      failed = true;
+      status.textContent = "Older posts could not load. Try again.";
+    } finally {
+      loading = false;
+      button.disabled = false;
+      button.hidden = !more();
+      if (request.isConnected && more() && !failed) observer.observe(marker);
+    }
+  }
+
+  button.addEventListener("click",append);
+  append();
 }
 
 function handleMiniCornerClick(button) {
-  const {miniKind,miniPage} = button.dataset;
+  const {miniKind} = button.dataset;
   if (miniKind) {
     miniCornerState.kind = miniKind;
-    miniCornerState.page = 1;
     document.querySelectorAll("[data-mini-kind]").forEach((option) =>
       option.setAttribute("aria-pressed",String(option === button)));
     $("#mini-source").href = miniCornerSource();
-    paintMiniCorner();
-  }
-  if (miniPage) {
-    miniCornerState.page = Number(miniPage);
-    paintMiniCorner();
-    $("#mini-page-status")?.focus();
+    loadMiniCorner();
   }
 }

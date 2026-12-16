@@ -168,11 +168,11 @@ function kitchenDraft(dish) {
   return kitchenDrafts.get(dish.id);
 }
 
-function kitchenView() {
+function kitchenView(book = false) {
   const types = [...new Set(kitchenDishes.map((dish) => dish.type))].filter(Boolean).sort();
-  return `<section class="kitchen-banner"><div><p class="eyebrow">STARSEA KITCHEN</p>
+  return `${book ? "" : `<section class="kitchen-banner"><div><p class="eyebrow">STARSEA KITCHEN</p>
     <h1>Kitchen Menu</h1><p>Choose your ingredients and compare raw and cooked prices at every proficiency level.</p></div>
-    <div class="kitchen-banner-art" aria-hidden="true">${imageFor(byId.get("recipe.2010024"),true)}</div></section>
+    <div class="kitchen-banner-art" aria-hidden="true">${imageFor(byId.get("recipe.2010024"),true)}</div></section>`}
     <div class="filters kitchen-filters">
       <label class="inline-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Search dishes or ingredients</span>
       <input id="kitchen-query" type="search" placeholder="Search dishes or ingredients…" value="${escape(kitchen.query)}"></label>

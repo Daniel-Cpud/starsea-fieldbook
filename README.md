@@ -6,12 +6,12 @@ If you received the ZIP, extract the whole folder first. Open **index.html** fro
 
 - **Overview** has a live-market carousel. It starts on a randomly selected shop or trading board. Switch boards with Previous and Next. Cards show reported stock and prices from the latest Gameta snapshot.
 - **Omnidex** opens on Fish and shows one searchable category at a time without pagination. Creature shelves offer habitat, location, season, in-game time, and weather filters, plus card and table views. Cards show documented buy and sell prices, with the game's Dough icon.
-- **Crafting Guide** lists Inspo Card sources, finished item prices, and illustrated material quantities and sell values. It includes a crafting list that combines materials across batches.
-- **Garden Lab** lists 49 documented flower crosses and 64 crop pattern cards for 16 crops. Filter by species or mutation, search for colors and grades, and open the illustrated planting maps. The breeding planner keeps its own workspace.
+- **Workshop Book** has pages for Inspo Cards and a materials list that combines quantities across batches.
+- **Flower Breeding** has pages for parent crosses, flower varieties, and the saved breeding planner. **Crop Breeding** covers crop layouts, harvest grades and fertilizers.
 - **Starsea Atlas** lists all 44 islets and encounters. Search by islet or by what you want to find. Open an islet for its unlock requirements, tier odds, and illustrated loot and encounter grids.
 - **Neighbor gifts** shows Miracle Parade portraits where available and initials for entries without published artwork. Open a card for recorded gift preferences, birthday, and other details.
-- **MiniCorner** shows recent player snapshots, Blueprints and outfits from Gameta, with server and post-type filters, photos, likes, saves, and links to Blueprint codes and outfit details. The shared feed checks each board roughly every 15 minutes.
-- **Kitchen Menu** shows one dish per row. Open an ingredient slot to pick from illustrated options that match its recipe group and required grade. The inline chart compares the raw value with the estimated cooked value at all four proficiency levels. Actual sale quotes override the estimates.
+- **MiniCorner** shows recent player snapshots, Blueprints and outfits from Gameta. Scroll to load more in the same feed, or use the on-screen load button. The shared feed checks up to 180 recent posts per server and post type on a roughly 15-minute refresh. The full feed stays accessible on Gameta.
+- **Cookbook** has recipe, ingredient and proficiency pages. Pick illustrated ingredients in a recipe to compare raw and cooked value estimates at all four proficiency levels.
 - **Daily Market** uses Gameta data. Greenmarket ranks planets by their highest reported Wheat, Tomato or Carrot sale payout and shows 12 Star Codes per page. Glenn’s Goods and Trading show 24 entries per page, with the cheapest sampled Star Code on cards where available. Open an item for its codes and stock details. The shared market snapshot is scheduled every five minutes. Greenmarket and Trading also check live Worker routes with a 60-second cache. Posting and sign-in open Gameta.
 
 ## Catalog and refresh

@@ -19,6 +19,8 @@ DETAIL_INTERVAL = 3600
 CATALOG_INTERVAL = 24 * 3600
 MINICORNER_INTERVAL = 15 * 60
 MINICORNER_KINDS = ("all", "blueprint", "outfit")
+MINICORNER_DEPTH = 6
+MINICORNER_FIELDS = ("id", "kind", "likes", "num", "parts", "pic", "saves", "time", "uid")
 PRICE_LIMIT = 1_000_000_000
 
 
@@ -107,20 +109,33 @@ def trading_requests(payload, server):
     ]
 
 
-def minicorner_feed(server, kind):
+def minicorner_feed(server, kind, page=1):
     endpoint = f"{SITE}/api/minicorner"
-    payload = read_json(f"{endpoint}/feed?kind={kind}&page=1&server={server}")
+    payload = read_json(f"{endpoint}/feed?kind={kind}&page={page}&server={server}")
     posts = [post for post in payload["posts"] if post.get("server") == server]
     players = ",".join(sorted({post["uid"] for post in posts if post.get("uid", "").isdigit()}))
     names = {}
-    if players:
+    if players and page == 1:
         try:
             names = read_json(f"{endpoint}/text?server={server}&players={players}").get("players", {})
         except (URLError, TimeoutError, ValueError):
             pass
-    fields = ("id", "kind", "likes", "num", "parts", "pic", "saves", "time", "uid")
-    return [{**{field: post[field] for field in fields if field in post},
-             "author": names.get(post.get("uid"), "")} for post in posts]
+    return ([{**{field: post[field] for field in MINICORNER_FIELDS if field in post},
+              "author": names.get(post.get("uid"), "")} for post in posts],
+            min(MINICORNER_DEPTH, payload["pages"]))
+
+
+def refresh_minicorner(server, kind, now, directory):
+    posts, pages = minicorner_feed(server, kind)
+    if directory is not None:
+        board = directory / "minicorner" / server / kind
+        board.mkdir(parents=True, exist_ok=True)
+        older = [minicorner_feed(server, kind, page)[0] for page in range(2, pages + 1)]
+        for page, page_posts in enumerate(older, 2):
+            output = board / f"{page}.json"
+            output.write_text(json.dumps({"posts": page_posts}, ensure_ascii=True, separators=(",", ":")) + "\n",
+                              encoding="utf-8")
+    return {"updated": int(now), "posts": posts, "pages": max(1, pages) if directory is not None else 1}
 
 
 def try_details(kind, server, item, throttled, request_lock, next_request):
@@ -141,7 +156,7 @@ def try_details(kind, server, item, throttled, request_lock, next_request):
         return item, None
 
 
-def refresh_snapshot(previous, now):
+def refresh_snapshot(previous, now, directory=None):
     # Older snapshots queried the catalog and sampled codes on every refresh.
     prior_update = datetime.fromisoformat(previous["updated"]).timestamp() if previous.get("updated") else 0
     last_sample = previous.get("lastCodeSample", int(prior_update))
@@ -221,18 +236,19 @@ def refresh_snapshot(previous, now):
                     raise
                 print(f"Using previous item catalog: {error}")
         feeds = {
-            (server, kind): pool.submit(minicorner_feed, server, kind)
+            (server, kind): pool.submit(refresh_minicorner, server, kind, now, directory)
             for server in ("us", "eu", "asia")
             for kind in MINICORNER_KINDS
-            if now - snapshot["minicorner"].get(server, {}).get(kind, {}).get("updated", 0) >= MINICORNER_INTERVAL
+            if not snapshot["minicorner"].get(server, {}).get(kind, {}).get("pages")
+            or now - snapshot["minicorner"][server][kind]["updated"] >= MINICORNER_INTERVAL
         }
         for (server, kind), job in feeds.items():
             try:
-                posts = job.result()
+                feed = job.result()
             except (URLError, TimeoutError, ValueError, KeyError) as error:
                 print(f"Using previous MiniCorner feed for {server}/{kind}: {error}")
             else:
-                snapshot["minicorner"].setdefault(server, {})[kind] = {"updated": int(now), "posts": posts}
+                snapshot["minicorner"].setdefault(server, {})[kind] = feed
     print(f"Fetched {len(jobs)} board feeds; queued {len(details)} item code lookups.")
     for server, shops in snapshot["glenn"].items():
         usable = sum(bool(rows) for rows in shops["codes"].values())
@@ -246,7 +262,7 @@ def main():
     output = parser.parse_args().output
     previous = json.loads(output.read_text(encoding="utf-8")) if output.exists() else {}
     date = datetime.now(timezone.utc)
-    snapshot = refresh_snapshot(previous, date.timestamp())
+    snapshot = refresh_snapshot(previous, date.timestamp(), output.parent)
     snapshot["updated"] = date.isoformat(timespec="seconds")
     temporary = output.with_suffix(output.suffix + ".tmp")
     temporary.write_text(json.dumps(snapshot, ensure_ascii=True, separators=(",", ":")) + "\n",

@@ -60,20 +60,6 @@ const gardenSpecies = {
   crops: Object.keys(gardenData.cropGrades).sort((a,b) => a.localeCompare(b))
 };
 
-const gardenTabs = [
-  { key: "flowers", title: "Flower breeding", note: "Cross two blooms to unlock new colors and species.", icon: "forage.50195" },
-  { key: "crops", title: "Crop mutations", note: "Plump, Strange, Mixed and Dreamcrown beds.", icon: "crop.30220" },
-  { key: "planner", title: "Breeding planner", note: "Track what you planted and see every possible cross.", icon: "forage.56200" }
-];
-
-function gardenTabButton({ key, title, note, icon }) {
-  const entry = byId.get(icon);
-  const art = entry ? imageFor(entry) : "";
-  return `<button class="garden-tab" type="button" id="garden-tab-${key}" aria-controls="garden-results" aria-pressed="${garden.tab === key}" data-garden-jump="${key}">
-    <span class="garden-tab-art" aria-hidden="true">${art}</span>
-    <span class="garden-tab-text"><strong>${escape(title)}</strong><small>${escape(note)}</small></span></button>`;
-}
-
 function gardenFilters() {
   const filters = garden.filters[garden.tab];
   if (!filters) return "";
@@ -89,15 +75,11 @@ function gardenFilters() {
   </div>`;
 }
 
-function gardenView() {
-  return `${heading("GROWING GUIDE", "Garden Lab", "Find what to plant, where to plant it, and which results to look for.")}
-    <nav class="garden-tabs" aria-label="Garden Lab sections">${gardenTabs.map(gardenTabButton).join("")}</nav>
-    <div id="garden-filters">${gardenFilters()}</div>
-    <div id="garden-results" aria-labelledby="garden-tab-${garden.tab}">${gardenResults()}</div>
-    <details class="panel garden-fertilizers"><summary>Fertilizers</summary>
-      <div class="fertilizers">${gardenData.fertilizers.map((row) => `<article><h3>${escape(row.fertilizer)}</h3><p>${escape(row.effect)}</p><p>${escape(row.limits)}</p></article>`).join("")}</div></details>
-    <p class="garden-source"><a href="https://miracleparade.com/data/flower-breeding" target="_blank" rel="noopener noreferrer">Miracle Parade flower breeding data</a> ·
-      <a href="https://miracleparade.com/guides/farming" target="_blank" rel="noopener noreferrer">Miracle Parade farming guide</a></p>`;
+function gardenView(section) {
+  garden.tab = section;
+  return `<div id="garden-filters">${gardenFilters()}</div>
+    <div id="garden-results">${gardenResults()}</div>
+    ${section === "planner" ? "" : `<p class="garden-source"><a href="https://miracleparade.com/${section === "flowers" ? "data/flower-breeding" : "guides/farming"}" target="_blank" rel="noopener noreferrer">Miracle Parade</a></p>`}`;
 }
 
 function gardenResults() {
@@ -194,10 +176,7 @@ function handleGardenInput(input) {
 
 function paintGardenResults() {
   const results = $("#garden-results");
-  if (results) {
-    results.innerHTML = gardenResults();
-    results.setAttribute("aria-labelledby","garden-tab-" + garden.tab);
-  }
+  if (results) results.innerHTML = gardenResults();
 }
 
 function handleGardenButton(button) {
@@ -205,17 +184,13 @@ function handleGardenButton(button) {
     handlePlannerButton(button);
     return;
   }
-  const { gardenSection: section, gardenPage: page, gardenJump: jump } = button.dataset;
+  const { gardenSection: section, gardenPage: page } = button.dataset;
   const reset = button.hasAttribute("data-garden-reset");
-  if (!section && !jump && !reset) return;
+  if (!section && !reset) return;
   clearTimeout(gardenTimer);
-  if (jump) garden.tab = jump;
   if (section) garden.filters[section].page = Number(page);
   if (reset) Object.assign(garden.filters[garden.tab],{query:"",species:"",layout:"",page:1});
-  if (jump || reset) {
-    $("#garden-filters").innerHTML = gardenFilters();
-    document.querySelectorAll(".garden-tab").forEach((tab) => tab.setAttribute("aria-pressed",String(tab.dataset.gardenJump === garden.tab)));
-  }
+  if (reset) $("#garden-filters").innerHTML = gardenFilters();
   paintGardenResults();
   if (reset) $("#garden-search")?.focus();
   const target = section && document.getElementById("garden-" + section);
