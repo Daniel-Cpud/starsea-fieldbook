@@ -12,11 +12,13 @@ from urllib.request import Request, urlopen
 SITE = "https://gameta.gg/petit-planet"
 USER_AGENT = "StarseaFieldbook/1.0"
 SERVERS = ("us", "eu", "asia", "cht")
-CROPS = (30215, 120027, 120082)
+CROPS = (30215, 30220, 120138)
 SHOP_DETAIL_LIMIT = 12
 RACK_DETAIL_LIMIT = 12
 DETAIL_INTERVAL = 3600
 CATALOG_INTERVAL = 24 * 3600
+MINICORNER_INTERVAL = 15 * 60
+MINICORNER_KINDS = ("all", "blueprint", "outfit")
 PRICE_LIMIT = 1_000_000_000
 
 
@@ -79,11 +81,14 @@ def crop_offers(payload, now):
         if not (planet.get("current") and market and market.get("open") and code
                 and type(reset) is int and reset > now):
             continue
-        for crop in market.get("crops", []):
-            item, coin = crop.get("item_id"), crop.get("coin")
-            if item in offers and price(coin):
-                offers[item][code] = [code, coin, reset]
-    return {str(item): sorted(rows.values(), key=lambda row: (-row[1], row[0]))[:25]
+        prices = {
+            crop["item_id"]: [crop["coin"], crop.get("pct")]
+            for crop in market.get("crops", [])
+            if crop.get("item_id") in offers and price(crop.get("coin"))
+        }
+        for item, (coin, _) in prices.items():
+            offers[item][code] = [code, coin, reset, prices]
+    return {str(item): sorted(rows.values(), key=lambda row: (-row[1], row[0]))[:48]
             for item, rows in offers.items()}
 
 
@@ -100,6 +105,22 @@ def trading_requests(payload, server):
         if row.get("server") == server and isinstance(row.get("want"), list)
         and isinstance(row.get("give"), dict)
     ]
+
+
+def minicorner_feed(server, kind):
+    endpoint = f"{SITE}/api/minicorner"
+    payload = read_json(f"{endpoint}/feed?kind={kind}&page=1&server={server}")
+    posts = [post for post in payload["posts"] if post.get("server") == server]
+    players = ",".join(sorted({post["uid"] for post in posts if post.get("uid", "").isdigit()}))
+    names = {}
+    if players:
+        try:
+            names = read_json(f"{endpoint}/text?server={server}&players={players}").get("players", {})
+        except (URLError, TimeoutError, ValueError):
+            pass
+    fields = ("id", "kind", "likes", "num", "parts", "pic", "saves", "time", "uid")
+    return [{**{field: post[field] for field in fields if field in post},
+             "author": names.get(post.get("uid"), "")} for post in posts]
 
 
 def try_details(kind, server, item, throttled, request_lock, next_request):
@@ -130,6 +151,7 @@ def refresh_snapshot(previous, now):
     kinds = ("planets/glenn", "planets/market", "trading/offers", "trading/requests")
     snapshot = {"glenn": {}, "market": {}, "trade": {},
                 "lastCodeSample": last_sample, "lastCatalogRefresh": last_catalog}
+    snapshot["minicorner"] = previous.get("minicorner", {})
     details = []
     throttled = Event()
     request_lock = Lock()
@@ -198,6 +220,19 @@ def refresh_snapshot(previous, now):
                 if not snapshot["itemNames"] or not snapshot["itemCategories"]:
                     raise
                 print(f"Using previous item catalog: {error}")
+        feeds = {
+            (server, kind): pool.submit(minicorner_feed, server, kind)
+            for server in ("us", "eu", "asia")
+            for kind in MINICORNER_KINDS
+            if now - snapshot["minicorner"].get(server, {}).get(kind, {}).get("updated", 0) >= MINICORNER_INTERVAL
+        }
+        for (server, kind), job in feeds.items():
+            try:
+                posts = job.result()
+            except (URLError, TimeoutError, ValueError, KeyError) as error:
+                print(f"Using previous MiniCorner feed for {server}/{kind}: {error}")
+            else:
+                snapshot["minicorner"].setdefault(server, {})[kind] = {"updated": int(now), "posts": posts}
     print(f"Fetched {len(jobs)} board feeds; queued {len(details)} item code lookups.")
     for server, shops in snapshot["glenn"].items():
         usable = sum(bool(rows) for rows in shops["codes"].values())

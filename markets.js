@@ -6,14 +6,15 @@ const marketBoards = {
   trading: { title:"Trading", art:"art/market-rack.png", url:"https://gameta.gg/petit-planet/trading/" }
 };
 const marketServers = [["us","America"],["eu","Europe"],["asia","Asia"],["cht","TW, HK, MO"]];
-const marketCrops = ["forage.30215","forage.120027","forage.120082"];
+const marketCrops = ["forage.30215","crop.30220","forage.120138"];
+const marketCropIds = new Set(marketCrops.map((id) => Number(id.split(".").at(-1))));
 const marketSlides = ["trading","shops","market"];
 let marketSlide = Math.floor(Math.random() * marketSlides.length);
 const currentMarketSlide = () => marketSlides[marketSlide];
 const marketPageSize = 24;
 const glennDepartments = ["General Goods", "Gardening", "Planet Building"];
 const boardFilters = Object.fromEntries(marketSlides.map((key) => [key,{
-  server:"eu", query:"", limit:marketPageSize, mode:"offers", department:"", kind:"",
+  server:"eu", query:"", page:1, mode:"offers", department:"", kind:"",
   rarity:"", price:"", sort:"stock", codes:false
 }]));
 const glennBrowse = {page:1, order:null};
@@ -23,7 +24,8 @@ const shopCodeApi = document.querySelector('meta[name="shop-code-api"]')?.conten
 const shopCodePageSize = 8;
 const shopCodeLookups = new Map();
 const liveBoardLookups = new Map();
-const marketCodeShown = new Map();
+const greenmarketBrowse = { crop:marketCrops[0], page:1 };
+const greenmarketPageSize = 12;
 
 let marketData, marketRequest, marketReadSlot = -1, marketSearchTimer;
 let catalogMarketIds;
@@ -153,7 +155,8 @@ function liveTradingRequests(payload, server) {
 }
 
 function liveMarketRows(payload) {
-  const offers = Object.fromEntries(marketCrops.map((id) => [String(marketGameId(id)), []]));
+  const offers = Object.fromEntries([...marketCropIds].map((id) => [id, []]));
+  const planets = new Map();
   const now = Date.now() / 1000;
   for (const planet of payload.planets || []) {
     const market = planet.greenmarket;
@@ -161,16 +164,18 @@ function liveMarketRows(payload) {
     const reset = planet.resets?.prices;
     if (!planet.current || !market?.open || typeof code !== "string" || !code
         || !Number.isInteger(reset) || reset <= now) continue;
-    for (const crop of market.crops || []) {
-      const item = crop.item_id;
-      const coin = crop.coin;
-      if (!offers[item] || !Number.isSafeInteger(coin) || coin < 0) continue;
-      offers[item].push([code, coin, reset]);
+    if (planets.has(code)) continue;
+    const prices = {};
+    for (const {item_id,coin,pct} of market.crops || []) {
+      if (!marketCropIds.has(item_id) || !Number.isSafeInteger(coin) || coin < 0) continue;
+      prices[item_id] = [coin, Number.isFinite(pct) ? pct : null];
     }
+    if (!Object.keys(prices).length) continue;
+    planets.set(code, prices);
+    for (const [item,[coin]] of Object.entries(prices)) offers[item].push([code, coin, reset, prices]);
   }
   for (const rows of Object.values(offers)) {
     rows.sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    rows.length = Math.min(rows.length,25);
   }
   return offers;
 }
@@ -259,10 +264,9 @@ function serverButtons(key) {
 }
 
 function greenmarketTabs(id) {
-  const tabs = [["","All crops"],...marketCrops.map((crop) => [crop,nameOf(byId.get(crop))])];
-  return `<nav class="segments market-crop-tabs" aria-label="Greenmarket crops">${tabs.map(([crop,label]) =>
-    `<a href="${viewHash("market",crop)}" data-view="market"${crop ? ` data-market-item="${escape(crop)}"` : ""}
-      ${crop === id ? 'aria-current="page"' : ""}>${crop ? pngMarkup(crop) : ""}${escape(label)}</a>`).join("")}</nav>`;
+  const selected = id || greenmarketBrowse.crop;
+  return `<div class="segments market-crop-tabs" role="group" aria-label="Best crop price">${marketCrops.map((crop) =>
+    `<button type="button" data-greenmarket-crop="${crop}" aria-pressed="${crop === selected}">${pngMarkup(crop)}${escape(nameOf(byId.get(crop)))}</button>`).join("")}</div>`;
 }
 
 function marketCategory(item) {
@@ -336,6 +340,11 @@ function marketBoardView(key) {
       ${id ? `<a class="button outline" data-view="${key}" href="${viewHash(key)}">Browse all items</a>` : ""}
       <a href="${board.url}" target="_blank" rel="noopener noreferrer">${activity}</a>
     </div></header>
+    <nav class="daily-market-nav" aria-label="Daily Market boards">${["market","shops","trading"].map((boardKey) => {
+      const tab = marketBoards[boardKey];
+      return `<a href="${viewHash(boardKey)}" data-view="${boardKey}" ${key === boardKey ? 'aria-current="page"' : ""}>
+        ${tab.art ? `<img src="${tab.art}" alt="">` : pngMarkup(tab.icon)}<strong>${tab.title}</strong></a>`;
+    }).join("")}</nav>
     <section class="panel market-native">
       <div class="market-refresh"><span>Last refresh <time id="market-refresh-time">Checking…</time></span>
         <span>${marketRefreshNote(key)}</span></div>
@@ -416,7 +425,8 @@ function loadNativeMarket() {
   if (!results) return;
   updateMarketRefreshTime();
   const liveShop = shopCodeApi && state.view === "shops" && state.marketItem;
-  if (liveShop) paintMarketResults();
+  const liveMarket = shopCodeApi && state.view === "market";
+  if (liveShop || liveMarket) paintMarketResults();
   const prior = marketData?.updated;
   readMarketData().then(() => {
     if (!results.isConnected) return;
@@ -433,8 +443,10 @@ function loadNativeMarket() {
     }
   }).catch(() => {
     if (results.isConnected && !results.hasAttribute("data-loaded")) {
-      if (!liveShop) results.innerHTML = '<p>Market reports could not load.</p>';
-      $("#market-refresh-time").textContent = "Unavailable";
+      if (!liveShop && !liveMarket) {
+        results.innerHTML = '<p>Market reports could not load.</p>';
+        $("#market-refresh-time").textContent = "Unavailable";
+      }
     }
   });
 }
@@ -458,10 +470,17 @@ function marketRow(key, item, price, count) {
   const entry = marketCatalogEntry(item);
   const tier = itemRarity(entry, Number(item));
   const unit = key === "shops" ? "shop" : "rack";
-  const codes = marketInventory(key,boardFilters[key].server)?.codes?.[item];
+  const server = boardFilters[key].server;
+  const inventory = marketInventory(key,server);
+  const savedTrade = marketDataFresh() ? marketData?.trade[server] : null;
+  const savedItem = savedTrade?.items[item];
+  const codes = inventory?.codes?.[item]
+    || (key === "trading" && savedItem?.[0] === price && savedItem[1] === count ? savedTrade.codes?.[item] : null);
+  const best = codes?.[0];
   return `<li>${marketOpenLink(key,item,entry)}<span class="market-row-facts">
-    ${priceMarkup(fmt(price))}<small>${fmt(count)} ${unit}${count === 1 ? "" : "s"}${codes?.length ? " · Codes available" : ""}</small>${tier
-      ? `<small class="market-rarity" data-item-rarity="${tier.toLowerCase()}">${escape(tier)}</small>` : ""}</span></li>`;
+    ${priceMarkup(fmt(price))}<small>${fmt(count)} ${unit}${count === 1 ? "" : "s"}</small>${tier
+      ? `<small class="market-rarity" data-item-rarity="${tier.toLowerCase()}">${escape(tier)}</small>` : ""}</span>
+    ${best ? `<div class="market-sampled-code"><small>Best sampled code · ${priceMarkup(fmt(best[1]))}</small>${marketCodeButton(best[0])}</div>` : ""}</li>`;
 }
 
 function marketCodeButton(code, kind = "Star Code") {
@@ -527,27 +546,38 @@ function marketCropView(server) {
   }).join("")}</ul>`;
 }
 
+function greenmarketListing(id, server) {
+  const rows = marketCropRows(id,server);
+  const pages = Math.ceil(rows.length / greenmarketPageSize);
+  const page = Math.max(1,Math.min(pages,greenmarketBrowse.page));
+  greenmarketBrowse.page = page;
+  const first = (page - 1) * greenmarketPageSize;
+  const selected = marketGameId(id);
+  const status = rows.length
+    ? `${fmt(first + 1)}–${fmt(Math.min(first + greenmarketPageSize, rows.length))} of ${fmt(rows.length)} reported Star Codes · Highest ${nameOf(byId.get(id))} price first`
+    : "No current prices reported for this crop on this server.";
+  return `<p class="result-meta" id="greenmarket-page-status" role="status" tabindex="-1">${escape(status)}</p>
+    ${rows.length ? `<ul class="greenmarket-cards">${rows.slice(first,first + greenmarketPageSize).map(([code,coin,reset,prices]) =>
+      `<li class="greenmarket-quote">
+        <dl>${marketCrops.map((crop) => {
+          const item = marketGameId(crop);
+          const [value,pct] = prices?.[item] || [item === selected ? coin : null,null];
+          return `<div class="${item === selected ? "top-crop" : ""}"><dt>${pngMarkup(crop)}${escape(nameOf(byId.get(crop)))}</dt>
+            <dd>${value === null ? '<span aria-label="Price unreported">—</span>' : priceMarkup(fmt(value))}
+            ${Number.isFinite(pct) ? `<small class="${pct < 0 ? "price-down" : ""}">${pct > 0 ? "+" : ""}${fmt(pct)}%</small>` : ""}</dd></div>`;
+        }).join("")}</dl>
+        <footer><small>Prices reset at <time datetime="${new Date(reset * 1000).toISOString()}">${escape(new Date(reset * 1000).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}))}</time> local time</small>
+          ${marketCodeButton(code)}</footer></li>`).join("")}</ul>`
+      : `<p><a href="${marketBoards.market.url}" target="_blank" rel="noopener noreferrer">Check prices on Gameta</a></p>`}
+    ${marketPaginator(page,pages,"Greenmarket pages","data-greenmarket-page")}`;
+}
+
 function marketItemReport(key, id, server, live) {
   const item = marketGameId(id);
   const entry = byId.get(id) || marketCatalogEntry(item);
   const details = entry ? `<button class="button outline" data-open="${escape(entry.id)}">View in Omnidex</button>` : "";
   if (key === "market") {
-    const allRows = marketCropRows(id,server);
-    const pageKey = `${server}/${item}`;
-    const shown = Math.min(allRows.length,marketCodeShown.get(pageKey) || shopCodePageSize);
-    const rows = allRows.slice(0,shown);
-    const note = allRows.length
-      ? shown < allRows.length ? `Cheapest ${fmt(shown)} of ${fmt(allRows.length)} Star Codes shown`
-        : `${fmt(allRows.length)} Star Code${allRows.length === 1 ? "" : "s"} shown`
-      : "No current prices reported for this crop on this server.";
-    const gametaItem = !allRows.length
-      ? `<a class="button outline" href="${marketBoards.market.url}?server=${encodeURIComponent(server)}&item=${encodeURIComponent(item)}" target="_blank" rel="noopener noreferrer">Show on Gameta</a>` : "";
-    const moreCodes = shown < allRows.length
-      ? `<button class="button outline" type="button" data-market-code-more>Show next ${fmt(Math.min(shopCodePageSize,allRows.length - shown))} Star Codes</button>` : "";
-    return `${details}<h2>Best prices</h2><p class="market-item-note" role="status">${note}</p>${gametaItem}${rows.length
-      ? `<ul class="market-region-list">${rows.map(([code,coin]) =>
-        `<li><strong>${priceMarkup(fmt(coin))}</strong>${marketCodeButton(code)}</li>`).join("")}</ul>`
-      : ""}${moreCodes}`;
+    return `${details}${greenmarketListing(id,server)}`;
   }
   const inventory = live && !marketDataFresh() ? null : marketInventory(key,server);
   const reported = inventory?.items[item];
@@ -618,15 +648,15 @@ function glennRows() {
   return rows.sort(([a],[b]) => rank(a) - rank(b));
 }
 
-function glennPaginator(page,pages,label) {
+function marketPaginator(page,pages,label,attribute = "data-glenn-page") {
   if (pages <= 1) return "";
   const visible = [...new Set([1,page - 1,page,page + 1,pages])]
     .filter((index) => index >= 1 && index <= pages).sort((a,b) => a - b);
   return `<nav class="segments glenn-pages" aria-label="${label}">
-    <button data-glenn-page="${page - 1}" ${page === 1 ? "disabled" : ""}>Previous</button>
+    <button ${attribute}="${page - 1}" ${page === 1 ? "disabled" : ""}>Previous</button>
     ${visible.map((index,position) => `${position && index - visible[position - 1] > 1 ? '<span aria-hidden="true">…</span>' : ""}
-      <button data-glenn-page="${index}" aria-label="Page ${index}" ${index === page ? 'aria-current="page"' : ""}>${index}</button>`).join("")}
-    <button data-glenn-page="${page + 1}" ${page === pages ? "disabled" : ""}>Next</button></nav>`;
+      <button ${attribute}="${index}" aria-label="Page ${index}" ${index === page ? 'aria-current="page"' : ""}>${index}</button>`).join("")}
+    <button ${attribute}="${page + 1}" ${page === pages ? "disabled" : ""}>Next</button></nav>`;
 }
 
 function glennListing() {
@@ -643,10 +673,10 @@ function glennListing() {
     <p class="result-meta" id="glenn-page-status" role="status" tabindex="-1">${rows.length
       ? `${fmt(first + 1)}–${fmt(Math.min(first + marketPageSize,rows.length))} of ${fmt(rows.length)} ${rows.length === 1 ? "item" : "items"} · Page ${page} of ${pages}${glennBrowse.order ? " · Random order" : ""}`
       : "No matching reports on this server."}</p>
-    ${glennPaginator(page,pages,"Glenn’s pages above listings")}</div>
+    ${marketPaginator(page,pages,"Glenn’s pages above listings")}</div>
     ${rows.length ? `<ul class="native-market-list">${rows.slice(first,first + marketPageSize)
       .map((row) => marketRow("shops",row[0],...row[1])).join("")}</ul>` : ""}
-    ${glennPaginator(page,pages,"Glenn’s pages below listings")}`;
+    ${marketPaginator(page,pages,"Glenn’s pages below listings")}`;
 }
 
 function randomizeGlenn() {
@@ -673,35 +703,39 @@ function paintMarketResults() {
   const results = $("#market-native-results");
   if (!results) return;
   const key = state.view, id = state.marketItem;
-  const {server,query,mode,limit,department,kind,rarity,price,sort,codes} = boardFilters[key];
+  const {server,query,mode,department,kind,rarity,price,sort,codes} = boardFilters[key];
   if (shopCodeApi && key === "market") readLiveBoard("market", server);
   if (shopCodeApi && key === "trading" && !id) readLiveBoard("trading", server);
   if (shopCodeApi && id && (key === "shops" || key === "trading")) {
     results.innerHTML = marketItemReport(key,id,server,readShopCodes(marketGameId(id),server,key));
     return;
   }
-  if (!marketData) return;
   const liveBoard = key === "market" || key === "trading" ? liveBoardLookups.get(`${key}/${server}`) : null;
+  if (!marketData && key !== "market") return;
   if (!marketDataFresh() && liveBoard?.status !== "ready") {
     const randomize = $("[data-glenn-randomize]");
     if (randomize) randomize.disabled = true;
     results.innerHTML = shopCodeApi && liveBoard?.status === "loading"
       ? `<p>Loading live ${key === "market" ? "Greenmarket prices" : "Trading boards"} from Gameta…</p>`
-      : `<p>This snapshot is over two hours old. <a href="${marketBoards[key].url}" target="_blank" rel="noopener noreferrer">Check Gameta for current results.</a></p>`;
+      : `<p>No current market report is available. <a href="${marketBoards[key].url}" target="_blank" rel="noopener noreferrer">Check Gameta for current results.</a></p>`;
     return;
   }
   let html;
   if (id) html = marketItemReport(key,id,server);
-  else if (key === "market") html = marketCropView(server);
+  else if (key === "market") html = greenmarketListing(greenmarketBrowse.crop,server);
   else if (key === "shops") html = glennListing();
   else {
     const requests = key === "trading" && mode === "requests";
     const rows = requests ? tradingRequestRows(server,query,kind) : marketStockRows(key,server,query,department,kind,{rarity,price,sort,codes});
     const noun = requests ? "request" : "item";
-    html = `<p class="result-meta" role="status">${fmt(rows.length)} ${noun}${rows.length === 1 ? "" : "s"}</p>
-      ${rows.length ? `<ul class="native-market-list">${rows.slice(0,limit).map((row) => requests
+    const pages = Math.ceil(rows.length / marketPageSize);
+    const page = Math.max(1,Math.min(pages,boardFilters[key].page));
+    const first = (page - 1) * marketPageSize;
+    boardFilters[key].page = page;
+    html = `<p class="result-meta" id="trading-page-status" role="status" tabindex="-1">${rows.length ? `${fmt(first + 1)}–${fmt(Math.min(first + marketPageSize,rows.length))} of ` : ""}${fmt(rows.length)} ${noun}${rows.length === 1 ? "" : "s"}</p>
+      ${rows.length ? `<ul class="native-market-list">${rows.slice(first,first + marketPageSize).map((row) => requests
         ? tradingRequestRow(row) : marketRow(key,row[0],...row[1])).join("")}</ul>` : "<p>No matching reports on this server.</p>"}
-      ${rows.length > limit ? `<button class="button outline" data-market-more>Show more ${noun}s</button>` : ""}`;
+      ${marketPaginator(page,pages,"Trading pages","data-trading-page")}`;
   }
   results.innerHTML = html;
 }
@@ -719,11 +753,22 @@ function handleNativeMarketClick(button) {
     }
     return;
   }
-  if (button.hasAttribute("data-market-code-more")) {
-    const pageKey = `${filters.server}/${marketGameId(state.marketItem)}`;
-    marketCodeShown.set(pageKey,(marketCodeShown.get(pageKey) || shopCodePageSize) + shopCodePageSize);
+  if (button.dataset.greenmarketCrop) {
+    greenmarketBrowse.crop = button.dataset.greenmarketCrop;
+    greenmarketBrowse.page = 1;
+    if (state.marketItem) {
+      navigate("market",{marketItem:greenmarketBrowse.crop});
+      return;
+    }
+    document.querySelectorAll("[data-greenmarket-crop]").forEach((option) =>
+      option.setAttribute("aria-pressed",String(option === button)));
     paintMarketResults();
-    $("[data-market-code-more]")?.focus({preventScroll:true});
+    return;
+  }
+  if (button.dataset.greenmarketPage) {
+    greenmarketBrowse.page = Number(button.dataset.greenmarketPage);
+    paintMarketResults();
+    $("#greenmarket-page-status")?.focus();
     return;
   }
   if (button.hasAttribute("data-shop-code-retry")) {
@@ -753,37 +798,33 @@ function handleNativeMarketClick(button) {
     return;
   }
   if (button.dataset.nativeServer) {
+    if (key === "market") greenmarketBrowse.page = 1;
     if (key === "shops" && filters.server !== button.dataset.nativeServer) glennBrowse.order = null;
     filters.server = button.dataset.nativeServer;
-    filters.limit = marketPageSize;
+    filters.page = 1;
     for (const option of document.querySelectorAll("[data-native-server]")) {
       option.setAttribute("aria-pressed",String(option === button));
     }
   } else if (button.dataset.marketMode) {
     filters.mode = button.dataset.marketMode;
     filters.kind = "";
-    filters.limit = marketPageSize;
+    filters.page = 1;
     for (const option of document.querySelectorAll("[data-market-mode]")) {
       option.setAttribute("aria-pressed",String(option === button));
     }
   } else if ("marketDepartment" in button.dataset) {
     filters.department = button.dataset.marketDepartment;
     filters.kind = "";
-    filters.limit = marketPageSize;
+    filters.page = 1;
     glennBrowse.order = null;
   } else if ("marketKind" in button.dataset) {
     filters.kind = button.dataset.marketKind;
-    filters.limit = marketPageSize;
+    filters.page = 1;
     glennBrowse.order = null;
-  } else if (button.hasAttribute("data-market-more")) {
-    const firstNewRow = filters.limit;
-    filters.limit += marketPageSize;
+  } else if (button.dataset.tradingPage) {
+    filters.page = Number(button.dataset.tradingPage);
     paintMarketResults();
-    const row = document.querySelectorAll("#market-native-results li")[firstNewRow];
-    if (row) {
-      row.tabIndex = -1;
-      row.focus();
-    }
+    $("#trading-page-status")?.focus();
     return;
   } else return;
   if (key === "shops") glennBrowse.page = 1;
@@ -801,7 +842,7 @@ function handleNativeMarketInput(input) {
   filters.query = input.value;
   if (state.view === "shops") glennBrowse.page = 1;
   glennBrowse.order = null;
-  filters.limit = marketPageSize;
+  filters.page = 1;
   clearTimeout(marketSearchTimer);
   marketSearchTimer = setTimeout(paintMarketResults,140);
 }
@@ -812,7 +853,7 @@ function handleNativeMarketChange(input) {
   if (!field || !filters) return;
   if (field === "codes") filters.codes = input.checked;
   else filters[field] = input.value;
-  filters.limit = marketPageSize;
+  filters.page = 1;
   glennBrowse.page = 1;
   glennBrowse.order = null;
   paintMarketResults();

@@ -18,7 +18,7 @@ const tabs = [
   ["home", "Overview", "planetoid.hexia"], ["event", "Season of Snowfall", "currency.200008"],
   ["catalog", "Omnidex", "critter.41001"],
   ["garden", "Garden Lab", "crop.30220"], ["atlas", "Starsea Atlas", "planetoid.tafa"],
-  ["gifts", "Neighbor gifts", "neighbor.12"], ["craft", "Crafting Guide", "recipe.111101"],
+  ["gifts", "Neighbor gifts", "neighbor.12"], ["minicorner", "MiniCorner", "planetoid.hexia"], ["craft", "Crafting Guide", "recipe.111101"],
   ["kitchen", "Kitchen Menu", "recipe.2010024"],
   ["market", "Greenmarket prices", "currency.200002"],
   ["shops", "Glenn’s Goods Today", "neighbor.3"], ["trading", "Trading", "forage.30161"]
@@ -130,8 +130,10 @@ function rarityLegend() {
 }
 
 function gamePng(entry) {
-  const neighborArt = entry.kind === "neighbor" && window.FIELD_NEIGHBOR_ART?.[entry.slug];
-  if (neighborArt) return neighborArt;
+  if (entry.kind === "neighbor") {
+    if (entry.icon === "/art/kookoo.svg") return "https://miracleparade.com/art/kookoo.svg";
+    return /^https:\/\/cdn\.miracleparade\.com\/icons\/[^/]+\.webp$/.test(entry.icon) ? entry.icon : "";
+  }
   const relative = entry.pieces?.find((item) => byId.get(item.id)?.icon) || entry.keeper || entry.featured?.[0];
   const icon = entry.icon || byId.get(relative?.id)?.icon;
   if (typeof icon !== "string") return "";
@@ -151,7 +153,10 @@ function pngMarkup(id) {
 
 function imageFor(entry, eager = false, fallbackLabel = "Artwork unavailable") {
   const png = gamePng(entry);
-  const fallback = `<span class="art-fallback" aria-hidden="true">${escape(fallbackLabel)}</span>`;
+  const initials = nameOf(entry)?.split(/\s+/).slice(0,2).map((part) => part[0]).join("").toUpperCase();
+  const fallback = entry.kind === "neighbor"
+    ? `<span class="art-fallback neighbor-monogram" aria-hidden="true">${escape(initials || "?")}</span>`
+    : `<span class="art-fallback" aria-hidden="true">${escape(fallbackLabel)}</span>`;
   if (!png) return fallback;
   return `${fallback}<img src="${escape(png)}" alt="" ${eager ? "" : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">`;
 }
@@ -302,7 +307,7 @@ function neighborGiftsView() {
           ? `Birthday · ${monthName(entry.birthday.month - 1)} ${entry.birthday.day}`
           : "Birthday unrecorded"}</small></span>
       </button></article>`).join("")}</div>
-    <p class="garden-source">Character art: <a href="https://petitplanet.wiki/Neighbor" target="_blank" rel="noopener noreferrer">Petit Planet Wiki</a></p>`;
+    <p class="garden-source">Character portraits from <a href="https://miracleparade.com/neighbors" target="_blank" rel="noopener noreferrer">Miracle Parade</a></p>`;
 }
 
 function refHtml(ref) {
@@ -382,6 +387,10 @@ function render(animate = false) {
     hydrateMarketBadges();
   }
   if (state.view === "gifts") main.innerHTML = neighborGiftsView();
+  if (state.view === "minicorner") {
+    main.innerHTML = miniCornerView();
+    loadMiniCorner();
+  }
   if (state.view === "craft") main.innerHTML = craftView();
   if (state.view === "kitchen") main.innerHTML = kitchenView();
   if (state.view === "garden") main.innerHTML = gardenView();
@@ -463,6 +472,7 @@ document.addEventListener("click", (event) => {
   if (data.kitchenRecipe) openKitchenRecipe(data.kitchenRecipe);
   if (state.view === "kitchen") handleKitchenClick(button);
   if (state.view === "garden") handleGardenButton(button);
+  if (state.view === "minicorner") handleMiniCornerClick(button);
   if (state.view === "atlas") handleFieldClick(button);
   if ("marketSlide" in data && state.view === "home") moveMarketSlide(Number(data.marketSlide));
   if (data.copyMarket) copyMarketItem(data.copyMarket, data.copyKind);
@@ -543,6 +553,11 @@ document.addEventListener("input", (event) => {
 });
 document.addEventListener("change", (event) => {
   const input = event.target;
+  if (input.id === "mini-server" && state.view === "minicorner") {
+    miniCornerState.server = input.value;
+    miniCornerState.page = 1;
+    paintMiniCorner();
+  }
   if (marketBoards[state.view]) handleNativeMarketChange(input);
   if (state.view === "craft") handleCraftChange(input);
   if (state.view === "catalog") dexFilterChanged(input);

@@ -52,23 +52,3 @@ window.FIELD_ISLET_ART = {
 };
 
 // Full character art, keyed by neighbor slug.
-window.FIELD_NEIGHBOR_ART = {
-  glenn: "https://cdn.petitplanet.wiki/thumb/Glenn_Render.png/640px-Glenn_Render.png",
-  elsasani: "https://cdn.petitplanet.wiki/thumb/Elsasani_Render.png/640px-Elsasani_Render.png",
-  mors: "https://cdn.petitplanet.wiki/thumb/Mors_Render.png/640px-Mors_Render.png",
-  manna: "https://cdn.petitplanet.wiki/thumb/Manna_Splash_Art.png/640px-Manna_Splash_Art.png",
-  medowlyn: "https://cdn.petitplanet.wiki/thumb/Medowlyn_Splash_Art.png/640px-Medowlyn_Splash_Art.png",
-  trixie: "https://cdn.petitplanet.wiki/thumb/Trixie_Splash_Art.png/640px-Trixie_Splash_Art.png",
-  kookoo: "https://cdn.petitplanet.wiki/NPC_Kookoo.png",
-  frostia: "https://cdn.petitplanet.wiki/thumb/Frostia_Splash_Art.png/640px-Frostia_Splash_Art.png",
-  mobai: "https://cdn.petitplanet.wiki/thumb/Mobai_Render.png/640px-Mobai_Render.png",
-  rebella: "https://cdn.petitplanet.wiki/thumb/Rebella_Splash_Art.png/640px-Rebella_Splash_Art.png",
-  isaki: "https://cdn.petitplanet.wiki/thumb/Isaki_Splash_Art.png/640px-Isaki_Splash_Art.png",
-  yunguo: "https://cdn.petitplanet.wiki/thumb/Yunguo_Splash_Art.png/640px-Yunguo_Splash_Art.png",
-  dorjelang: "https://cdn.petitplanet.wiki/thumb/Dorjelang_Splash_Art.png/640px-Dorjelang_Splash_Art.png",
-  msafiri: "https://cdn.petitplanet.wiki/thumb/Msafiri_Splash_Art.png/640px-Msafiri_Splash_Art.png",
-  nerina: "https://cdn.petitplanet.wiki/thumb/Nerina_Splash_Art.png/640px-Nerina_Splash_Art.png",
-  harpeno: "https://cdn.petitplanet.wiki/thumb/Harpeno_Splash_Art.png/640px-Harpeno_Splash_Art.png",
-  tika: "https://cdn.petitplanet.wiki/thumb/Tika_Splash_Art.png/640px-Tika_Splash_Art.png",
-  heyu: "https://cdn.petitplanet.wiki/thumb/Heyu_Splash_Art.png/640px-Heyu_Splash_Art.png"
-};
