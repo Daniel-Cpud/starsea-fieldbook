@@ -188,8 +188,8 @@ function navigate(view, { kind = "fish", query = "", scroll = true, marketItem =
   const previousPage = state.bookPage;
   if (state.view === "minicorner" && changedView) stopMiniCorner();
   state.view = view;
-  const pages = fieldBooks[view]?.pages;
-  state.bookPage = pages?.find(([key]) => key === bookPage)?.[0] || pages?.[0][0] || "";
+  const book = fieldBooks[view];
+  state.bookPage = book ? resolveBookPage(view,bookPage) : "";
   state.kind = kind;
   const validMarketItem = view === "market" ? marketCrops.includes(marketItem)
     : byId.has(marketItem) || /^\d{1,9}$/.test(marketItem);
@@ -199,17 +199,23 @@ function navigate(view, { kind = "fish", query = "", scroll = true, marketItem =
   state.sort = "index";
   if (view === "catalog") resetCatchFilters();
   if (view === "atlas") voyage.selected = voyageStops.has(atlasItem) ? atlasItem : "";
-  const hash = viewHash(view, view === "atlas" ? voyage.selected : state.bookPage || state.marketItem);
+  const hash = viewHash(view, view === "atlas" ? voyage.selected : book && state.bookPage !== "index" ? state.bookPage : state.marketItem);
   if (location.hash !== hash && !(view === "catalog" && location.hash === "#catalog")) history.pushState({ view }, "", hash);
   render(changedView);
-  const turningPage = !changedView && pages && previousPage !== state.bookPage;
-  if (turningPage && motionAllowed()) {
-    const reverse = pages.findIndex(([key]) => key === previousPage) > pages.findIndex(([key]) => key === state.bookPage);
-    $(".book-paper").classList.add(reverse ? "page-turn-back" : "page-turn-forward");
+  const turningPage = !changedView && book && previousPage !== state.bookPage;
+  const [chapter,spread] = state.bookPage.split("~");
+  const [oldChapter,oldSpread] = previousPage.split("~");
+  if (turningPage && spread && motionAllowed()) {
+    const reverse = chapter === oldChapter ? Number(spread) < Number(oldSpread)
+      : book.chapters.findIndex(([key]) => key === chapter) < book.chapters.findIndex(([key]) => key === oldChapter);
+    $(".reader-spread").classList.add(reverse
+      ? "page-turn-back" : "page-turn-forward");
   }
   if (scroll) {
     window.scrollTo(0, 0);
-    $(turningPage ? "#book-page-title" : "#main").focus({ preventScroll: true });
+    const match = $("#reader-match");
+    if (match) match.scrollIntoView({block:"nearest"});
+    (match || $(turningPage ? "#book-page-title" : "#main")).focus({ preventScroll: true });
   }
 }
 function renderNav() {
@@ -384,7 +390,7 @@ function showEntry(id) {
 function render(animate = false) {
   clearTimeout(searchTimer);
   renderNav();
-  $("#global-query").value = state.view === "catalog" ? state.query : state.view === "craft" ? craft.query : state.view === "kitchen" ? kitchen.query : "";
+  $("#global-query").value = state.view === "catalog" ? state.query : bookIndexQueries.get(state.view) || "";
   const main = $("#main");
   main.dataset.view = state.view;
   if (state.view === "home") {
@@ -523,16 +529,19 @@ document.addEventListener("submit", (event) => {
     const query = $("#global-query").value.trim();
     const matching = query ? entries.filter((entry) => matchesWords(allNames.get(entry.id), query)) : [];
     const dexMatches = matching.filter((entry) => dexShelf(entry));
-    if (state.view === "craft" || (!dexMatches.length && matching.some((entry) => entry.materials?.length))) {
-      craft.query = query;
-      craft.category = "";
+    if (fieldBooks[state.view]) {
+      bookIndexQueries.set(state.view,query);
+      navigate(state.view);
+      return;
+    }
+    if (!dexMatches.length && matching.some((entry) => entry.materials?.length)) {
+      bookIndexQueries.set("craft",query);
       navigate("craft");
       return;
     }
-    if (state.view === "kitchen" || (!dexMatches.length && query
-        && kitchenDishes.some((dish) => matchesWords(dishName(dish) + " " + dish.name, query)))) {
-      kitchen.query = query;
-      kitchen.type = "";
+    if (!dexMatches.length && query
+        && kitchenDishes.some((dish) => matchesWords(dishName(dish) + " " + dish.name, query))) {
+      bookIndexQueries.set("kitchen",query);
       navigate("kitchen");
       return;
     }
@@ -552,8 +561,9 @@ document.addEventListener("input", (event) => {
   handleFieldInput(event.target);
   if (marketBoards[state.view]) handleNativeMarketInput(event.target);
   if (state.view === "garden" || state.view === "crops") handleGardenInput(event.target);
-  if (event.target.id === "book-ingredient-query") {
-    $("#book-ingredient-results").innerHTML = ingredientReferenceRows(event.target.value);
+  if (event.target.id === "book-index-query") {
+    bookIndexQueries.set(state.view,event.target.value);
+    $("#book-index-results").innerHTML = bookIndexResults(state.view,event.target.value);
   }
   if (state.view === "craft") handleCraftInput(event.target);
   if (state.view === "kitchen") handleKitchenInput(event.target);

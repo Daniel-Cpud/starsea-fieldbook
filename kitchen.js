@@ -492,10 +492,14 @@ function openKitchenRecipe(id) {
   if (!dish) return;
   if ($("#entry-dialog").open) $("#entry-dialog").close();
   if (!kitchenRowElement(id)) {
-    kitchen.type = "";
-    kitchen.effect = "";
-    kitchen.query = dishName(dish);
-    navigate("kitchen");
+    const spread = Math.floor(kitchenDishes.indexOf(dish) / bookSpreadSize) + 1;
+    navigate("kitchen",{bookPage:`recipes~${spread}`});
   }
-  requestAnimationFrame(() => kitchenRowElement(id)?.querySelector(".dish-open").focus());
+  requestAnimationFrame(() => {
+    const row = kitchenRowElement(id);
+    if (!row) return;
+    const details = row.closest("details");
+    if (details) details.open = true;
+    row.querySelector(".dish-open")?.focus();
+  });
 }
