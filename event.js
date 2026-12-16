@@ -5,7 +5,7 @@
     title: "Season of Snowfall",
     subtitle: "A Leisurely Winter Day",
     start: Date.parse("2026-12-11T06:00:00+08:00"),
-    end: Date.parse("2027-02-22T05:59:00+08:00"),
+    end: Date.parse("2027-02-22T06:00:00+08:00"),
     neighbors: [
       { key: "heyu", id: "neighbor.1019", islet: "Home of Yesteryear Islet", fallbackRole: "Hot Spring Innkeeper" },
       { key: "medowlyn", id: "neighbor.12", islet: "Cloudslumber Islet", fallbackRole: "Plushie Designer" },
@@ -138,13 +138,30 @@
   const keepsakes = ["furniture.2411", "clothing.61389"];
 
   const timeline = [
-    ["11 dic 2026", "Inizia la stagione e apre Hexia Zone H84."],
-    ["16 dic 2026", "Primo volume della storia stagionale."],
-    ["31 dic - 4 gen", "New Year Fireworks."],
-    ["18 gen - 22 feb", "Cozy Winter Check-ins."],
-    ["25 gen - 22 feb", "Spring Revel: Woolsome Reunion."],
-    ["14 - 17 feb", "Gravity Day: A Starlit Encounter."],
-    ["21 feb 2027", "Ultimo giorno per spendere gli Archiboo."]
+    ["16 dic 2026 – 22 feb 2027", "Storia invernale. Il volume 1 si sblocca il 16 dicembre alle 06:00. Gli altri cinque volumi si aprono gradualmente, secondo gli avvisi in gioco."],
+    ["31 dic 2026 – 4 gen 2027", "New Year Fireworks."],
+    ["13 gen – 24 feb 2027", "Starsea Call. Completi Wildbloom Promenade e Wildbloom Saunter."],
+    ["18 gen – 22 feb 2027", "Cozy Winter Check-Ins. Evento di accesso."],
+    ["25 gen – 22 feb 2027", "Spring Revel: Woolsome Reunion. Fireworks Ring Out the Old (5 feb), Traditions Come to Life (6–15 feb) e Lanterns Light Up the Night (18–22 feb)."],
+    ["25 gen – 22 feb 2027", "Starsea Call. Completi Everbliss ed Everjoy e arredi Everfortune."],
+    ["14 – 17 feb 2027", "Gravity Day: A Starlit Encounter."],
+    ["22 feb 2027, 05:59", "Chiusura della Season of Snowfall. Spendi gli Snowspring Archiboo e completa gli obiettivi stagionali entro la chiusura."]
+  ];
+
+  const festival = [
+    ["16 dic 06:00 – 28 dic 05:59", "Palloncini. Raccogli una Starry Surprise Bell sul tuo pianeta e lanciala contro un palloncino. La Surprise Box può contenere un arredo del festival."],
+    ["20 dic 06:00 – 25 dic 05:59", "Invia un regalo. Trova il Gift Planet osservando le stelle e manda un regalo con un desiderio. Prendi una Starry Surprise Stocking da Mobai e appendila a casa."],
+    ["25 dic 06:00 – 28 dic 05:59", "Ritira il regalo di risposta dalla calza. Se resta lì alla chiusura dell'evento, lo ricevi tramite PuffPost."],
+    ["16 dic 06:00 – 28 dic 05:59", "Loomix Mart. In vendita gli arredi Starry Surprise Night e il completo Starlight Parade."]
+  ];
+
+  const deadlines = [
+    ["25 dic 2026, 10:00", "Besties, Made to Match! Forma una squadra di tre per ottenere un Archiboo Top Choice Pack.", "https://planet.hoyoverse.com/en-us/home?detail=167464"],
+    ["Fino al 31 dic 2026", "Discord Quest. Completa la missione Petit Planet su Discord.", "https://www.hoyolab.com/article/47676815"],
+    ["3 gen 2027, 05:59", "A Letter to Planet Tenders. Ritira i premi di preregistrazione nell’Event Center. Dopo la scadenza saranno disponibili via PuffPost.", "https://planet.hoyoverse.com/en-us/home/news/167634"],
+    ["3 gen 2027, 10:00", "Riscatta PTPL1204 per 10 Curio Sea Whistles da Settings → Account → Redemption Code.", "https://planet.hoyoverse.com/en-us/?shareCode=9CLG1G8N"],
+    ["6 gen 2027, 23:59", "Twitch Drops. Collega l’account e guarda le dirette idonee per ottenere materiali e fino a 20 Lucasprout.", "https://www.hoyolab.com/article/47757005"],
+    ["Fino al 31 gen 2027", "HoYoLAB Seasonal Creation Event. Invia le creazioni entro gennaio. Risultati dal 22 febbraio al 1° marzo.", "https://planet.hoyoverse.com/en-us/news/167638"]
   ];
 
   const esc = (value) => escape(value);
@@ -154,7 +171,7 @@
 
   function statusCopy(now) {
     if (now < event.start) return { label: "In arrivo", detail: "Apre l'11 dicembre" };
-    if (now > event.end) return { label: "Concluso", detail: "Chiuso il 22 febbraio 2027" };
+    if (now >= event.end) return { label: "Concluso", detail: "Chiuso il 22 febbraio 2027" };
     const days = Math.max(0, Math.ceil((event.end - now) / 86400000));
     return { label: "In corso", detail: `${days} giorni rimasti` };
   }
@@ -195,7 +212,7 @@
       <div><b>01</b><strong>Daily Footprints</strong><span>Archiboo ogni giorno</span></div>
       <div><b>02</b><strong>2 incontri</strong><span>Con lo stesso vicino</span></div>
       <div><b>03</b><strong>Bond Lv. 2</strong><span>Poi puoi invitarlo</span></div>
-      <div><b>04</b><strong>Entro il 21 feb</strong><span>Spendi gli Archiboo</span></div>
+      <div><b>04</b><strong>22 feb, 05:59 UTC+8</strong><span>Spendi gli Archiboo</span></div>
     </section>`;
   }
 
@@ -322,13 +339,42 @@
     </section>`;
   }
 
+  function timelineList(rows) {
+    return `<ol class="event-timeline">${rows.map(([when, what, source]) => `<li><strong class="event-date">${esc(when)}</strong><span>${esc(what)}${source ? ` <a href="${esc(source)}" target="_blank" rel="noopener noreferrer">Fonte ufficiale</a>` : ""}</span></li>`).join("")}</ol>`;
+  }
+
+  function festivalSection() {
+    return `<section class="event-section" id="event-calendar">
+      <div class="section-head"><div><p class="eyebrow">16–28 DICEMBRE 2026</p><h2>Jingle! It's Starry Surprise Day!</h2>
+        <p>Gli orari del festival seguono l'orologio del tuo server.</p></div></div>
+      ${timelineList(festival)}
+      <div class="season-collectible-grid">
+        ${collectibleCard("furniture-set.starry-surprise-night", "Loomix Mart")}
+        ${collectibleCard("outfit-set.starlight-parade", "Loomix Mart")}
+      </div>
+      <p class="event-note"><a href="https://x.com/PetitPlanetGame/status/2132664440432861380" target="_blank" rel="noopener noreferrer">Dettagli ufficiali del festival</a> · <a href="https://www.youtube.com/watch?v=IuCxFyh9WOg" target="_blank" rel="noopener noreferrer">Trailer ufficiale</a></p>
+    </section>`;
+  }
+
   function detailsSection() {
     return `<details class="season-details">
-      <summary>Calendario e fonti</summary>
+      <summary>Calendario invernale, premi e aggiornamenti</summary>
       <div class="season-details-body">
-        <ol class="event-timeline">${timeline.map(([when, what]) => `<li><time>${esc(when)}</time><span>${esc(what)}</span></li>`).join("")}</ol>
+        <div>
+          <h3>Calendario invernale</h3>
+          <p>Le date e gli orari indicati qui sono in UTC+8.</p>
+          ${timelineList(timeline)}
+        </div>
+        <div>
+          <h3>Premi e campagne da riscattare</h3>
+          ${timelineList(deadlines)}
+          <h3>Correzioni della versione 1.0</h3>
+          <p>L'aggiornamento del 14 dicembre ha corretto un problema di accesso su alcuni dispositivi e un comportamento anomalo di Heyu.</p>
+        </div>
         <ul class="event-source-list">
-          <li><a href="https://dotgg.gg/petit-planet/season-of-snowfall-travel-pass-release-details/" target="_blank" rel="noopener noreferrer">HoYoverse release details</a></li>
+          <li><a href="https://www.hoyolab.com/article/47753609" target="_blank" rel="noopener noreferrer">Calendario ufficiale HoYoLAB</a></li>
+          <li><a href="https://www.hoyolab.com/article/47743405" target="_blank" rel="noopener noreferrer">Guida ufficiale alla stagione</a></li>
+          <li><a href="https://www.hoyolab.com/article/47663555" target="_blank" rel="noopener noreferrer">Note ufficiali sulle correzioni</a></li>
           <li><a href="https://game8.co/games/Petit-Planet/archives/641229" target="_blank" rel="noopener noreferrer">Game8 guide</a></li>
           <li><a href="https://petitplanet.wiki/Season_of_Snowfall" target="_blank" rel="noopener noreferrer">Petit Planet Wiki</a></li>
           <li><a href="https://gameta.gg/petit-planet/starsea-map/" target="_blank" rel="noopener noreferrer">Foto isole: Gameta</a></li>
@@ -340,17 +386,19 @@
   function eventView() {
     return `${hero()}
       <nav class="event-jump" aria-label="Sezioni evento">
+        <button type="button" data-event-jump="event-calendar">Starry Surprise Day</button>
         <button type="button" data-event-jump="event-collection">Collezione</button>
         <button type="button" data-event-jump="event-pass">Battle pass</button>
         <button type="button" data-event-jump="event-islets">Isole</button>
         <button type="button" data-event-jump="event-sets">Set e vestiti</button>
       </nav>
       ${quickStart()}
+      ${festivalSection()}
+      ${detailsSection()}
       ${collectionSection()}
       ${passSection()}
       ${isletSection()}
-      ${extrasSection()}
-      ${detailsSection()}`;
+      ${extrasSection()}`;
   }
 
   document.addEventListener("click", (clickEvent) => {

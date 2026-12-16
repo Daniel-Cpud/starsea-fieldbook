@@ -15,7 +15,7 @@ If you received the ZIP, extract the whole folder first. Open **index.html** fro
 
 ## Catalog and refresh
 
-The included snapshot has 2,984 public entries from Miracle Parade. Searches, filters, and details use the snapshot and make no API calls. The browser loads game PNG artwork on demand. Crop and selected item thumbnails are bundled locally. The app shows text where the source image is unavailable. The interface and descriptions are in English. The language menu changes item names.
+The included snapshot has 3,108 public entries from Miracle Parade. Searches, filters, and details use the snapshot and make no API calls. The browser loads game PNG artwork on demand. Crop and selected item thumbnails are bundled locally. The app shows text where the source image is unavailable. The interface and descriptions are in English. The language menu changes item names.
 
 To refresh the snapshot, open PowerShell in this folder and run:
 
