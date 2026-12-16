@@ -15,7 +15,8 @@ const groups = {
   "outfit-set": ["Outfit sets", "rose"], guide: ["Guides", "blue"]
 };
 const tabs = [
-  ["home", "Overview", "planetoid.hexia"], ["event", "Season of Snowfall", "currency.200008"],
+  ["home", "Overview", "planetoid.hexia"], ["updates", "Latest Event Updates", "currency.200008"],
+  ["event", "Season of Snowfall", "currency.200008"],
   ["catalog", "Omnidex", "critter.41001"],
   ["atlas", "Starsea Atlas", "planetoid.tafa"],
   ["gifts", "Neighbor gifts", "neighbor.12"], ["minicorner", "MiniCorner", "planetoid.hexia"],
@@ -184,6 +185,7 @@ function card(entry, eager = false) {
 
 function navigate(view, { kind = "fish", query = "", scroll = true, marketItem = "", atlasItem = "", bookPage = "" } = {}) {
   const changedView = state.view !== view;
+  const previousPage = state.bookPage;
   if (state.view === "minicorner" && changedView) stopMiniCorner();
   state.view = view;
   const pages = fieldBooks[view]?.pages;
@@ -200,9 +202,14 @@ function navigate(view, { kind = "fish", query = "", scroll = true, marketItem =
   const hash = viewHash(view, view === "atlas" ? voyage.selected : state.bookPage || state.marketItem);
   if (location.hash !== hash && !(view === "catalog" && location.hash === "#catalog")) history.pushState({ view }, "", hash);
   render(changedView);
+  const turningPage = !changedView && pages && previousPage !== state.bookPage;
+  if (turningPage && motionAllowed()) {
+    const reverse = pages.findIndex(([key]) => key === previousPage) > pages.findIndex(([key]) => key === state.bookPage);
+    $(".book-paper").classList.add(reverse ? "page-turn-back" : "page-turn-forward");
+  }
   if (scroll) {
     window.scrollTo(0, 0);
-    $("#main").focus({ preventScroll: true });
+    $(turningPage ? "#book-page-title" : "#main").focus({ preventScroll: true });
   }
 }
 function renderNav() {
@@ -223,7 +230,7 @@ function viewHash(view, item = "") {
   return `#${key}${item ? "/" + encodeURIComponent(item) : ""}`;
 }
 function navLink([key, label, icon]) {
-  return `<a href="${viewHash(key)}" data-view="${key}" ${key === state.view ? 'aria-current="page"' : ""}><span class="nav-art" aria-hidden="true">${pngMarkup(icon)}</span>${label}</a>`;
+  return `<a href="${viewHash(key)}" data-view="${key}" ${key === state.view ? 'aria-current="page"' : ""}><span class="nav-art" aria-hidden="true">${pngMarkup(icon)}</span><span>${label}${key === "updates" ? '<small class="nav-update-date"><time datetime="2026-12-16">Dec 16</time> · Starry Surprise Day</small>' : ""}</span></a>`;
 }
 function heading(eyebrow, title, copy, action = "") {
   return `<div class="section-head"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p>${copy}</p></div>${action}</div>`;
@@ -385,6 +392,7 @@ function render(animate = false) {
     loadMarketSlide();
   }
   if (state.view === "event" && typeof window.eventView === "function") main.innerHTML = window.eventView();
+  if (state.view === "updates") main.innerHTML = window.eventUpdatesView();
   if (state.view === "catalog") {
     main.innerHTML = catalogView();
     renderResults(animate);

@@ -346,7 +346,7 @@
   function festivalSection() {
     return `<section class="event-section" id="event-calendar">
       <div class="section-head"><div><p class="eyebrow">16–28 DICEMBRE 2026</p><h2>Jingle! It's Starry Surprise Day!</h2>
-        <p>Gli orari del festival seguono l'orologio del tuo server.</p></div></div>
+        <p>Apri la pagina dell'evento in gioco. Gli orari del festival seguono l'orologio del tuo server.</p></div></div>
       ${timelineList(festival)}
       <div class="season-collectible-grid">
         ${collectibleCard("furniture-set.starry-surprise-night", "Loomix Mart")}
@@ -354,6 +354,20 @@
       </div>
       <p class="event-note"><a href="https://x.com/PetitPlanetGame/status/2132664440432861380" target="_blank" rel="noopener noreferrer">Dettagli ufficiali del festival</a> · <a href="https://www.youtube.com/watch?v=IuCxFyh9WOg" target="_blank" rel="noopener noreferrer">Trailer ufficiale</a></p>
     </section>`;
+  }
+
+  function eventUpdatesView() {
+    return `${heading("16 DICEMBRE 2026", "Ultimi aggiornamenti", "Starry Surprise Day e il primo volume della storia invernale.",
+      '<a class="button outline" href="#event" data-view="event">Guida alla Season of Snowfall</a>')}
+      <div class="update-briefs">
+        <article class="panel"><h2>Starry Surprise Day</h2>
+          <p>Dal 16 dicembre alle 06:00, cerca le campanelle sul tuo pianeta e usale per far scoppiare i palloncini. Lo scambio regali apre il 20 dicembre.</p>
+          <button type="button" class="button outline" data-event-jump="event-calendar">Orari, ricompense e Loomix Mart</button></article>
+        <article class="panel"><h2>Storia invernale · Volume 1</h2>
+          <p>Il primo capitolo si sblocca il 16 dicembre alle 06:00 UTC+8. Serve la Planet Station. Controlla gli avvisi in gioco per i cinque volumi successivi.</p>
+          <p><a href="https://www.hoyolab.com/article/47743405" target="_blank" rel="noopener noreferrer">Guida ufficiale alla stagione</a></p></article>
+      </div>
+      ${festivalSection()}`;
   }
 
   function detailsSection() {
@@ -424,4 +438,5 @@
   });
 
   window.eventView = eventView;
+  window.eventUpdatesView = eventUpdatesView;
 })();
